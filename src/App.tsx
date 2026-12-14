@@ -15,6 +15,7 @@ import { FooterControls } from "./components/FooterControls";
 import { Login } from "./components/Login";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { ExamSummary } from "./components/ExamSummary";
+import { EarlyWarningModal } from "./components/EarlyWarningModal";
 
 import { useTimer } from "./hooks/useTimer";
 import { useSecurity } from "./hooks/useSecurity";
@@ -24,6 +25,7 @@ import {
   CandidateResult,
   CandidateInfo,
   Question,
+  QuestionType,
 } from "./types";
 
 import { db, auth } from "./lib/firebase";
@@ -37,6 +39,8 @@ import {
   addDoc,
   doc,
   getDoc,
+  setDoc,
+  deleteDoc,
 } from "firebase/firestore";
 
 enum OperationType {
@@ -91,7 +95,7 @@ function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-type AppState = "login" | "dashboard" | "exam" | "results" | "admin";
+type AppState = "login" | "dashboard" | "exam" | "results" | "admin" | "submitted";
 
 export default function App() {
   const [appState, setAppState] = useState<AppState>("login");
@@ -99,6 +103,8 @@ export default function App() {
     useState<CandidateInfo>(CANDIDATE_INFO);
   const [examDuration, setExamDuration] = useState(EXAM_DURATION_SECONDS);
   const [examQuestions, setExamQuestions] = useState<Question[]>([]);
+  const [allFetchedQuestions, setAllFetchedQuestions] = useState<Question[]>([]);
+  const [availableSubjects, setAvailableSubjects] = useState<string[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
@@ -114,6 +120,8 @@ export default function App() {
   );
   const [showSummary, setShowSummary] = useState(false);
   const [theme, setTheme] = useState<string>("red");
+  const [showEarlyWarningModal, setShowEarlyWarningModal] = useState(false);
+  const [hasDismissedEarlyWarning, setHasDismissedEarlyWarning] = useState(false);
 
   const { securityStats, warnings, requestFullscreen, dismissWarning } =
     useSecurity();
@@ -131,6 +139,18 @@ export default function App() {
     isWarning,
     isCritical,
   } = useTimer(examDuration, handleTimerExpire);
+
+  // Early 5-minute warning trigger before timer expires
+  useEffect(() => {
+    if (
+      appState === "exam" &&
+      secondsRemaining > 0 &&
+      secondsRemaining <= 300 &&
+      !hasDismissedEarlyWarning
+    ) {
+      setShowEarlyWarningModal(true);
+    }
+  }, [secondsRemaining, appState, hasDismissedEarlyWarning]);
 
   useEffect(() => {
     // Fetch global theme
@@ -162,20 +182,27 @@ export default function App() {
   useEffect(() => {
     if (appState === "exam" && candidateInfo.id) {
       const cacheKey = `exam_cache_${candidateInfo.id}`;
+      const stateToSave = {
+        answers,
+        examStatus,
+        currentQuestionIndex,
+        secondsRemaining,
+      };
+
       localStorage.setItem(
         cacheKey,
-        JSON.stringify({
-          answers,
-          examStatus,
-          currentQuestionIndex,
-          secondsRemaining,
-        }),
+        JSON.stringify(stateToSave),
       );
 
       if (previousAnswersRef.current !== answers) {
           setShowSaveToast(true);
           const timer = setTimeout(() => setShowSaveToast(false), 2000);
           previousAnswersRef.current = answers;
+          
+          // Also persist to Firestore so they can resume on another device
+          setDoc(doc(db, "exam_sessions", candidateInfo.id), stateToSave, { merge: true })
+            .catch(e => console.error("Failed to save session to firestore", e));
+
           return () => clearTimeout(timer);
       }
     }
@@ -190,10 +217,27 @@ export default function App() {
 
   const handleStudentLogin = async (regNo: string) => {
     try {
-      // Attempt to fetch candidate info, exam questions, and exam timing in parallel to speed up login
+      const cleanRegNo = regNo.trim();
+      if (!cleanRegNo) {
+        throw new Error("Please enter a valid Registration Number.");
+      }
+
+      // Check if candidate has already completed the exam
+      const existingResultQuery = query(
+        collection(db, "exam_results"),
+        where("candidate_id", "==", cleanRegNo),
+        limit(1)
+      );
+      const existingResultSnapshot = await getDocs(existingResultQuery);
+      
+      if (!existingResultSnapshot.empty) {
+        throw new Error("You have already completed and submitted this examination. Retakes are not permitted.");
+      }
+
+      // Query candidate registration record
       const qC = query(
         collection(db, "candidates"),
-        where("candidate_id", "==", regNo),
+        where("candidate_id", "==", cleanRegNo),
         limit(1),
       );
       const examQ = query(
@@ -201,107 +245,77 @@ export default function App() {
         orderBy("created_at", "desc"),
         limit(1),
       );
-      const [querySnapshot, questionsSnapshot, examSnapshot] =
+      const [querySnapshot, questionsSnapshot, examSnapshot, subjectsSnapshot] =
         await Promise.all([
           getDocs(qC),
           getDocs(collection(db, "questions")),
           getDocs(examQ),
+          getDocs(collection(db, "subjects")),
         ]);
 
+      let candidateData: any = null;
+
       if (!querySnapshot.empty) {
-        const data = querySnapshot.docs[0].data();
-        setCandidateInfo({
-          name: `${data.first_name} ${data.last_name}`,
-          id: data.candidate_id,
-          examTitle: CANDIDATE_INFO.examTitle,
-          subject: "ICT Core Subjects",
-        });
+        candidateData = querySnapshot.docs[0].data();
       } else {
-        setCandidateInfo({
-          name: `Candidate ${regNo}`,
-          id: regNo,
-          examTitle: CANDIDATE_INFO.examTitle,
-          subject: "ICT Core Subjects",
+        // Fallback check case-insensitively across candidates
+        const allCandidatesSnapshot = await getDocs(collection(db, "candidates"));
+        const matchedDoc = allCandidatesSnapshot.docs.find((d) => {
+          const cid = d.data().candidate_id;
+          return cid && String(cid).trim().toLowerCase() === cleanRegNo.toLowerCase();
         });
+        if (matchedDoc) {
+          candidateData = matchedDoc.data();
+        }
       }
+
+      // STRICT CHECK: Candidate MUST be pre-registered in the candidates collection
+      if (!candidateData) {
+        throw new Error(
+          `Registration Number "${cleanRegNo}" is not registered. Candidates must be pre-registered by the administrator to access the examination.`
+        );
+      }
+
+      setCandidateInfo({
+        name: `${candidateData.first_name || ''} ${candidateData.last_name || ''}`.trim() || `Candidate ${cleanRegNo}`,
+        id: candidateData.candidate_id || cleanRegNo,
+        examTitle: CANDIDATE_INFO.examTitle,
+        subject: "JAMB",
+      });
 
       const allQuestions: Question[] = [];
       questionsSnapshot.forEach((doc) => {
         const d = doc.data();
+        const rawType = (d.question_type || d.type || (d.options?.length ? 'mcq' : 'essay')).toLowerCase();
+        let qType: QuestionType = 'mcq';
+        if (rawType.includes('tf') || rawType.includes('true')) qType = 'tf';
+        else if (rawType.includes('mrx') || rawType.includes('multi')) qType = 'mrx';
+        else if (rawType.includes('fill')) qType = 'fill';
+        else if (rawType.includes('essay')) qType = 'essay';
+        else qType = 'mcq';
+
         allQuestions.push({
           id: doc.id,
-          type: d.question_type,
-          text: d.question_text,
+          type: qType,
+          text: d.question_text || d.text || '',
           options: d.options || [],
-          correctAnswer: d.correct_answer,
-          points: d.points || 1,
+          correctAnswer: d.correct_answer || d.correctAnswer,
+          points: Number(d.points) || 1,
           subject: d.subject || "General",
+          section: d.section || undefined,
+          topic: d.topic || undefined,
           difficulty: d.difficulty || "Beginner",
         });
       });
+      setAllFetchedQuestions(allQuestions);
 
-      // Group by subjects
-      const bySubject: Record<string, Question[]> = {
-        EXCEL: [],
-        "MICROSOFT WORD": [],
-        POWERPOINT: [],
-        ACCESS: [],
-      };
-
-      allQuestions.forEach((q) => {
-        if (q.subject && bySubject[q.subject.toUpperCase()]) {
-          bySubject[q.subject.toUpperCase()].push(q);
-        } else if (q.subject && q.subject.toUpperCase() === "WORD") {
-          bySubject["MICROSOFT WORD"].push(q);
+      const availableSubs: string[] = [];
+      subjectsSnapshot.forEach((doc) => {
+        if (doc.data().name) {
+          availableSubs.push(doc.data().name);
         }
       });
-
-      let selectedQuestions: Question[] = [];
-      Object.keys(bySubject).forEach((sub) => {
-        const qs = bySubject[sub];
-
-        // Filter by difficulty
-        const beginners = qs.filter((q) => q.difficulty === "Beginner");
-        const middleClass = qs.filter((q) => q.difficulty === "Middle Class");
-        const professionals = qs.filter((q) => q.difficulty === "Professional");
-
-        // Shuffle helper
-        const shuffle = (arr: Question[]) => {
-          const copy = [...arr];
-          for (let i = copy.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [copy[i], copy[j]] = [copy[j], copy[i]];
-          }
-          return copy;
-        };
-
-        // Pick 20 from each (or as many as available)
-        const selectedB = shuffle(beginners).slice(0, 20);
-        const selectedM = shuffle(middleClass).slice(0, 20);
-        const selectedP = shuffle(professionals).slice(0, 20);
-
-        // Combine and append
-        selectedQuestions = selectedQuestions.concat(
-          selectedB,
-          selectedM,
-          selectedP,
-        );
-      });
-
-      // Optionally, shuffle the entire set or just set it
-      if (selectedQuestions.length === 0) {
-        // Fallback to mock if db is empty
-        selectedQuestions = mockQuestions;
-      }
-
-      setExamQuestions(selectedQuestions);
-
-      // Initialize Exam Array
-      const initialStatus: Record<string, AnswerStatus> = {};
-      selectedQuestions.forEach((q, i) => {
-        initialStatus[q.id] = i === 0 ? "unanswered" : "not-visited";
-      });
-      setExamStatus(initialStatus);
+      setAvailableSubjects(availableSubs);
 
       if (!examSnapshot.empty) {
         const examData = examSnapshot.docs[0].data();
@@ -314,9 +328,7 @@ export default function App() {
       setAppState("dashboard");
     } catch (e: any) {
       console.error("Login Error:", e);
-      setCandidateInfo({ ...CANDIDATE_INFO, id: regNo });
-      setExamQuestions(mockQuestions);
-      setAppState("dashboard");
+      throw e; // Rethrow so Login form can display error message and block entry
     }
   };
 
@@ -324,30 +336,128 @@ export default function App() {
     setAppState("admin");
   };
 
-  const handleStart = async () => {
+  const handleStart = async (
+    selectedSubjects: string[], 
+    englishCount: number = 60, 
+    otherSubjectCount: number = 40, 
+    durationMinutes?: number
+  ) => {
     await requestFullscreen();
+    setCandidateInfo((prev) => ({ ...prev, subjects: selectedSubjects, subject: selectedSubjects.join(', ') }));
 
     const cacheKey = `exam_cache_${candidateInfo.id}`;
     const cached = localStorage.getItem(cacheKey);
-    let startTime = examDuration;
+    let startTime = durationMinutes ? durationMinutes * 60 : examDuration;
+    let isResuming = false;
+    let parsedSession: any = null;
 
     if (cached) {
       try {
-        const parsed = JSON.parse(cached);
-        if (parsed.answers) setAnswers(parsed.answers);
-        if (parsed.examStatus) setExamStatus(parsed.examStatus);
-        if (typeof parsed.currentQuestionIndex === "number") {
-          setCurrentQuestionIndex(parsed.currentQuestionIndex);
-        }
-        if (typeof parsed.secondsRemaining === "number") {
-          startTime = parsed.secondsRemaining;
-        }
+        parsedSession = JSON.parse(cached);
+        isResuming = true;
       } catch (e) {
         console.error("Failed to restore cached exam state", e);
       }
+    } else {
+      try {
+        const sessionDoc = await getDoc(doc(db, "exam_sessions", candidateInfo.id));
+        if (sessionDoc.exists()) {
+          parsedSession = sessionDoc.data();
+          isResuming = true;
+        }
+      } catch (e) {
+        console.error("Failed to restore firestore exam state", e);
+      }
+    }
+
+    if (isResuming && parsedSession) {
+      if (parsedSession.answers) setAnswers(parsedSession.answers);
+      if (parsedSession.examStatus) setExamStatus(parsedSession.examStatus);
+      if (typeof parsedSession.currentQuestionIndex === "number") {
+        setCurrentQuestionIndex(parsedSession.currentQuestionIndex);
+      }
+      if (typeof parsedSession.secondsRemaining === "number") {
+        startTime = Math.max(parsedSession.secondsRemaining, 0);
+      }
+
+      // Reconstruct selectedQuestions from examStatus keys
+      const savedQuestionIds = Object.keys(parsedSession.examStatus || {});
+      let resumedQuestions = allFetchedQuestions.filter(q => savedQuestionIds.includes(q.id)).map(q => ({
+        ...q,
+        points: 100 / 60
+      }));
+      
+      if (resumedQuestions.length === 0) {
+        resumedQuestions = mockQuestions.slice(0, 60).map(q => ({
+          ...q,
+          points: 100 / 60
+        }));
+      } else {
+        resumedQuestions = resumedQuestions.map(q => ({
+          ...q,
+          points: 100 / 60
+        }));
+      }
+      setExamQuestions(resumedQuestions);
+
+    } else {
+      let candidatePool: Question[] = [];
+      allFetchedQuestions.forEach((q) => {
+        const sub = (q.subject || "General");
+        if (selectedSubjects.length === 0 || selectedSubjects.includes(sub)) {
+          candidatePool.push(q);
+        }
+      });
+
+      if (candidatePool.length === 0) {
+        candidatePool = allFetchedQuestions.length > 0 ? allFetchedQuestions : mockQuestions;
+      }
+
+      const shuffle = (arr: Question[]) => {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      };
+
+      // Extract 60 questions randomly from uploaded questions and mark out of 100 total points
+      let selectedQuestions = shuffle(candidatePool).slice(0, 60).map(q => ({
+        ...q,
+        points: 100 / 60
+      }));
+
+      if (selectedQuestions.length === 0) {
+        selectedQuestions = mockQuestions.slice(0, 60).map(q => ({
+          ...q,
+          points: 100 / 60
+        }));
+      } else {
+        selectedQuestions = selectedQuestions.map(q => ({
+          ...q,
+          points: 100 / 60
+        }));
+      }
+
+      setExamQuestions(selectedQuestions);
+
+      // 45 minutes duration for 60 questions
+      const computedDuration = 45 * 60;
+      setExamDuration(computedDuration);
+      startTime = computedDuration;
+
+      // Initialize Exam Array
+      const initialStatus: Record<string, AnswerStatus> = {};
+      selectedQuestions.forEach((q, i) => {
+        initialStatus[q.id] = i === 0 ? "unanswered" : "not-visited";
+      });
+      setExamStatus(initialStatus);
     }
 
     setAppState("exam");
+    setHasDismissedEarlyWarning(false);
+    setShowEarlyWarningModal(false);
     resetTimer(startTime);
     startTimer();
   };
@@ -420,6 +530,7 @@ export default function App() {
     // Clear local storage cache
     if (candidateInfo.id) {
       localStorage.removeItem(`exam_cache_${candidateInfo.id}`);
+      deleteDoc(doc(db, "exam_sessions", candidateInfo.id)).catch(e => console.error("Failed to clear firestore session", e));
     }
 
     let score = 0;
@@ -504,7 +615,7 @@ export default function App() {
 
     setIsSubmitting(false);
     setResult(examResult);
-    setAppState("results");
+    setAppState("submitted");
   };
 
   if (appState === "login") {
@@ -527,7 +638,41 @@ export default function App() {
         onStart={handleStart}
         examDuration={examDuration}
         totalQuestions={examQuestions.length}
+        availableSubjects={availableSubjects}
       />
+    );
+  }
+
+  if (appState === "submitted") {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl shadow-xl p-8 text-center border border-slate-200 space-y-6">
+          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
+            <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Examination Submitted Successfully</h2>
+            <p className="text-slate-600 text-sm mt-2 leading-relaxed">
+              Your examination responses have been automatically submitted and recorded. Per examination regulations, individual scores and results are confidential and can only be viewed by the administrator in the Admin Portal.
+            </p>
+          </div>
+          <div className="pt-4 border-t border-slate-100">
+            <button
+              onClick={() => {
+                setAppState("login");
+                setResult(null);
+                setAnswers({});
+                setExamStatus({});
+              }}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 px-6 rounded-xl transition-colors cursor-pointer shadow-sm"
+            >
+              Return to Login Portal
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -543,26 +688,104 @@ export default function App() {
 
   if (appState === "exam" && showSummary) {
     return (
-      <ExamSummary
-        questions={examQuestions}
-        answers={answers}
-        examStatus={examStatus}
-        onNavigate={(index) => {
-          setShowSummary(false);
-          navigateTo(index);
-        }}
-        onReturn={() => setShowSummary(false)}
-        onConfirm={() => {
-          setShowSummary(false);
-          setShowSubmitModal(true);
-        }}
-        formattedTime={formattedTime}
-        candidate={candidateInfo}
-      />
+      <>
+        <ExamSummary
+          questions={examQuestions}
+          answers={answers}
+          examStatus={examStatus}
+          onNavigate={(index) => {
+            setShowSummary(false);
+            navigateTo(index);
+          }}
+          onReturn={() => setShowSummary(false)}
+          onConfirm={() => {
+            setShowSummary(false);
+            setShowSubmitModal(true);
+          }}
+          formattedTime={formattedTime}
+          candidate={candidateInfo}
+        />
+        <EarlyWarningModal
+          isOpen={showEarlyWarningModal}
+          formattedTime={formattedTime}
+          secondsRemaining={secondsRemaining}
+          totalQuestions={examQuestions.length}
+          examStatus={examStatus}
+          onClose={() => {
+            setShowEarlyWarningModal(false);
+            setHasDismissedEarlyWarning(true);
+          }}
+          onOpenReviewSummary={() => {
+            setShowEarlyWarningModal(false);
+            setHasDismissedEarlyWarning(true);
+            setShowSummary(true);
+          }}
+          onSubmitNow={() => {
+            setShowEarlyWarningModal(false);
+            setHasDismissedEarlyWarning(true);
+            setShowSubmitModal(true);
+          }}
+        />
+      </>
     );
   }
 
   const currentQuestion = examQuestions[currentQuestionIndex];
+
+  // Derive active subjects in this examination
+  const examSubjects = React.useMemo(() => {
+    if (candidateInfo.subjects && candidateInfo.subjects.length > 0) {
+      return candidateInfo.subjects;
+    }
+    const set = new Set<string>();
+    examQuestions.forEach(q => {
+      if (q.subject) set.add(q.subject);
+    });
+    return Array.from(set);
+  }, [candidateInfo.subjects, examQuestions]);
+
+  // Compute stats per subject
+  const subjectStats = React.useMemo(() => {
+    const stats: Record<string, { answered: number; total: number }> = {};
+    examSubjects.forEach(sub => {
+      stats[sub] = { answered: 0, total: 0 };
+    });
+
+    examQuestions.forEach(q => {
+      const sub = q.subject || 'General';
+      if (!stats[sub]) {
+        stats[sub] = { answered: 0, total: 0 };
+      }
+      stats[sub].total++;
+      const ans = answers[q.id];
+      if (ans && (Array.isArray(ans) ? ans.length > 0 : String(ans).trim().length > 0)) {
+        stats[sub].answered++;
+      }
+    });
+
+    return stats;
+  }, [examSubjects, examQuestions, answers]);
+
+  const currentSubject = currentQuestion?.subject || 'General';
+  const currentSubjectQuestions = React.useMemo(() => {
+    return examQuestions.filter(q => (q.subject || 'General') === currentSubject);
+  }, [examQuestions, currentSubject]);
+
+  const subjectQuestionIndex = React.useMemo(() => {
+    if (!currentQuestion) return 0;
+    const idx = currentSubjectQuestions.findIndex(q => q.id === currentQuestion.id);
+    return idx >= 0 ? idx : 0;
+  }, [currentSubjectQuestions, currentQuestion]);
+
+  const handleSelectSubject = (targetSubject: string) => {
+    const targetIdx = examQuestions.findIndex(
+      q => (q.subject || 'General').toLowerCase() === targetSubject.toLowerCase()
+    );
+    if (targetIdx !== -1) {
+      navigateTo(targetIdx);
+    }
+  };
+
   if (!currentQuestion) return null;
 
   return (
@@ -573,6 +796,8 @@ export default function App() {
         isWarning={isWarning}
         isCritical={isCritical}
         isFullscreen={securityStats.isFullscreen}
+        onOpenReviewSummary={() => setShowSummary(true)}
+        onOpenTimeWarning={() => setShowEarlyWarningModal(true)}
       />
 
       <div className="flex flex-1 overflow-hidden relative">
@@ -581,7 +806,7 @@ export default function App() {
           <div className="w-full max-w-4xl mb-6">
             <div className="flex justify-between items-end mb-2">
               <span className="text-sm font-semibold text-slate-600 uppercase tracking-wider">
-                Progress
+                Overall Exam Progress
               </span>
               <span className="text-sm font-medium text-slate-500">
                 {
@@ -609,6 +834,13 @@ export default function App() {
             totalQuestions={examQuestions.length}
             answer={answers[currentQuestion.id] || ""}
             onAnswerChange={handleAnswerChange}
+            selectedSubjects={examSubjects}
+            activeSubject={currentSubject}
+            onSelectSubject={handleSelectSubject}
+            subjectQuestions={currentSubjectQuestions}
+            subjectQuestionIndex={subjectQuestionIndex}
+            subjectTotal={currentSubjectQuestions.length || 50}
+            subjectStats={subjectStats}
           />
         </main>
 
@@ -621,6 +853,9 @@ export default function App() {
           isPanelOpen={isPanelOpen}
           togglePanel={() => setIsPanelOpen(!isPanelOpen)}
           onViewSummary={() => setShowSummary(true)}
+          selectedSubjects={examSubjects}
+          activeSubject={currentSubject}
+          onSelectSubject={handleSelectSubject}
         />
       </div>
 
@@ -640,6 +875,7 @@ export default function App() {
         onMarkReview={handleMarkReview}
         onClear={handleClear}
         onSubmit={() => setShowSummary(true)}
+        onReviewSummary={() => setShowSummary(true)}
         isFirst={currentQuestionIndex === 0}
         isLast={currentQuestionIndex === examQuestions.length - 1}
         currentStatus={examStatus[currentQuestion.id] || "not-visited"}
@@ -653,6 +889,28 @@ export default function App() {
           onCancel={() => setShowSubmitModal(false)}
         />
       )}
+
+      <EarlyWarningModal
+        isOpen={showEarlyWarningModal}
+        formattedTime={formattedTime}
+        secondsRemaining={secondsRemaining}
+        totalQuestions={examQuestions.length}
+        examStatus={examStatus}
+        onClose={() => {
+          setShowEarlyWarningModal(false);
+          setHasDismissedEarlyWarning(true);
+        }}
+        onOpenReviewSummary={() => {
+          setShowEarlyWarningModal(false);
+          setHasDismissedEarlyWarning(true);
+          setShowSummary(true);
+        }}
+        onSubmitNow={() => {
+          setShowEarlyWarningModal(false);
+          setHasDismissedEarlyWarning(true);
+          setShowSubmitModal(true);
+        }}
+      />
 
       {isSubmitting && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">

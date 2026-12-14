@@ -57,7 +57,7 @@ export const Login: React.FC<LoginProps> = ({ onStudentLogin, onAdminLogin }) =>
             <div className="relative z-10 w-full max-w-sm">
                 <div className="w-32 h-32 bg-white rounded-full p-2 mb-8 mx-auto shadow-2xl ring-4 ring-white/20 overflow-hidden flex items-center justify-center">
                     <img 
-                        src="https://i.ibb.co/XfdCjdnM/294463932-545722830683545-9019441332151319432-n.jpg" 
+                        src="https://i.ibb.co/vx0QGJ9s/download.jpg" 
                         alt="Dialogue Institute Logo" 
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
@@ -75,9 +75,11 @@ export const Login: React.FC<LoginProps> = ({ onStudentLogin, onAdminLogin }) =>
         {/* Right Side: Login Form */}
         <div className="p-8 lg:p-16 flex flex-col justify-center bg-white relative">
             <div className="max-w-md w-full mx-auto">
-                <div className="mb-10 text-center lg:text-left">
-                    <h2 className="text-3xl font-bold text-slate-800 mb-2 tracking-tight">Welcome Back</h2>
-                    <p className="text-slate-500">Sign in to access your examination portal.</p>
+                <div className="mb-10 text-center lg:text-left bg-blue-950 border border-blue-800 p-6 rounded-2xl shadow-md text-white">
+                    <h2 className="text-3xl font-bold mb-2 tracking-tight text-white">
+                        Welcome <span className="text-blue-200">Back</span>
+                    </h2>
+                    <p className="text-blue-100 opacity-90">Sign in to access your examination portal.</p>
                 </div>
                 
                 {/* Custom Tab Switcher */}

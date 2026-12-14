@@ -11,6 +11,8 @@ import {
   Database,
   FileOutput,
   ShieldAlert,
+  BarChart2,
+  TrendingUp,
 } from "lucide-react";
 import { db } from "../lib/firebase";
 import {
@@ -24,12 +26,14 @@ import {
   doc,
   setDoc,
   getDoc,
+  deleteDoc,
 } from "firebase/firestore";
 import { seedQuestionsDB } from "../lib/seedQuestions";
 import { defaultCandidates } from "../lib/defaultCandidates";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { AdminAnalytics } from "./AdminAnalytics";
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -37,7 +41,7 @@ interface AdminDashboardProps {
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState<
-    "students" | "subjects" | "questions" | "exam" | "results" | "security"
+    "students" | "subjects" | "questions" | "exam" | "results" | "security" | "analytics"
   >("students");
   const [message, setMessage] = useState({ type: "", text: "" });
   const [results, setResults] = useState<any[]>([]);
@@ -63,6 +67,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [pastedCSV, setPastedCSV] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [isSeedingCandidates, setIsSeedingCandidates] = useState(false);
+  const [isClearingCandidates, setIsClearingCandidates] = useState(false);
   const [importFormat, setImportFormat] = useState<
     "id-first-last" | "id-last-first"
   >("id-first-last");
@@ -506,6 +511,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
   // Subject Form
   const [subjectTitle, setSubjectTitle] = useState("");
+  const [subjectsList, setSubjectsList] = useState<{id: string, name: string}[]>([]);
+
+  useEffect(() => {
+    const fetchSubjects = async () => {
+      try {
+        const querySnapshot = await getDocs(collection(db, "subjects"));
+        const subs: {id: string, name: string}[] = [];
+        querySnapshot.forEach(doc => {
+          subs.push({ id: doc.id, name: doc.data().name || "Unknown" });
+        });
+        setSubjectsList(subs);
+      } catch (e) {
+        console.error("Failed to fetch subjects", e);
+      }
+    };
+    fetchSubjects();
+  }, [activeTab]);
 
   const handleAddSubject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -572,6 +594,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   // Question Form
   const [question, setQuestion] = useState({
     type: "mcq",
+    subject: "General",
     text: "",
     options: "",
     answer: "",
@@ -589,12 +612,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         options: opts,
         correct_answer: question.answer,
         points: question.points,
-        subject: "General",
+        subject: question.subject,
         created_at: new Date().toISOString(),
       });
       showMessage("success", "Question banked successfully.");
       setQuestion({
         type: "mcq",
+        subject: "General",
         text: "",
         options: "",
         answer: "",
@@ -805,28 +829,56 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
+  const handleClearAllCandidates = async () => {
+    if (!window.confirm("Are you sure you want to remove ALL student records, sessions, and results? This action cannot be undone.")) {
+      return;
+    }
+    try {
+      setIsClearingCandidates(true);
+      showMessage("success", "Removing all student records...");
+
+      const candidatesSnapshot = await getDocs(collection(db, "candidates"));
+      const deletePromises = candidatesSnapshot.docs.map(d => deleteDoc(d.ref));
+
+      const sessionsSnapshot = await getDocs(collection(db, "exam_sessions"));
+      sessionsSnapshot.docs.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+
+      const resultsSnapshot = await getDocs(collection(db, "exam_results"));
+      resultsSnapshot.docs.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+
+      await Promise.all(deletePromises);
+
+      showMessage("success", "Successfully removed all student records. You can now provide or upload a new record list.");
+    } catch (err: any) {
+      showMessage("error", `Failed to clear student records: ${err.message || err}`);
+    } finally {
+      setIsClearingCandidates(false);
+    }
+  };
+
+  const fetchResults = async () => {
+    setLoadingResults(true);
+    try {
+      const resultsQuery = query(
+        collection(db, "exam_results"),
+        orderBy("created_at", "desc"),
+      );
+      const snapshot = await getDocs(resultsQuery);
+      const resultsData: any[] = [];
+      snapshot.forEach((doc) => {
+        resultsData.push({ id: doc.id, ...doc.data() });
+      });
+      setResults(resultsData);
+    } catch (error) {
+      console.error("Error fetching results:", error);
+      showMessage("error", "Failed to load exam results.");
+    } finally {
+      setLoadingResults(false);
+    }
+  };
+
   useEffect(() => {
-    if (activeTab === "results" || activeTab === "security") {
-      const fetchResults = async () => {
-        setLoadingResults(true);
-        try {
-          const resultsQuery = query(
-            collection(db, "exam_results"),
-            orderBy("created_at", "desc"),
-          );
-          const snapshot = await getDocs(resultsQuery);
-          const resultsData: any[] = [];
-          snapshot.forEach((doc) => {
-            resultsData.push({ id: doc.id, ...doc.data() });
-          });
-          setResults(resultsData);
-        } catch (error) {
-          console.error("Error fetching results:", error);
-          showMessage("error", "Failed to load exam results.");
-        } finally {
-          setLoadingResults(false);
-        }
-      };
+    if (activeTab === "results" || activeTab === "security" || activeTab === "analytics") {
       fetchResults();
     }
   }, [activeTab]);
@@ -1092,7 +1144,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           <div className="flex items-center gap-3 mb-2">
             <div className="w-12 h-12 bg-white rounded-full p-1 shadow-md flex-shrink-0 flex items-center justify-center overflow-hidden">
               <img
-                src="https://i.ibb.co/XfdCjdnM/294463932-545722830683545-9019441332151319432-n.jpg"
+                src="https://i.ibb.co/vx0QGJ9s/download.jpg"
                 alt="Logo"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
@@ -1141,6 +1193,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             <FileText className="w-5 h-5 mr-3 flex-shrink-0" /> Exam Results
           </button>
           <button
+            onClick={() => setActiveTab("analytics")}
+            className={`w-full flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors justify-start ${activeTab === "analytics" ? "bg-primary-600 text-white" : "text-slate-300 hover:bg-slate-800"}`}
+          >
+            <BarChart2 className="w-5 h-5 mr-3 flex-shrink-0" /> Performance Analytics
+          </button>
+          <button
             onClick={() => setActiveTab("security")}
             className={`w-full flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors justify-start ${activeTab === "security" ? "bg-primary-600 text-white" : "text-slate-300 hover:bg-slate-800"}`}
           >
@@ -1159,10 +1217,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
       {/* Main Content */}
       <div className="flex-1 p-8 overflow-y-auto">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold text-slate-800 mb-8 capitalize">
-            {activeTab.replace("_", " ")} Settings
-          </h1>
+        <div className={`${activeTab === "analytics" ? "max-w-6xl" : "max-w-4xl"} mx-auto`}>
+          <div className="flex justify-between items-center mb-8">
+            <h1 className="text-3xl font-bold text-slate-800 capitalize">
+              {activeTab === "analytics" ? "Performance Analytics & Reports" : `${activeTab.replace("_", " ")} Settings`}
+            </h1>
+            {activeTab === "results" && (
+              <button
+                onClick={() => setActiveTab("analytics")}
+                className="bg-primary-600 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors flex items-center gap-2 shadow-sm"
+              >
+                <BarChart2 className="w-4 h-4" /> View Analytics Charts
+              </button>
+            )}
+            {activeTab === "analytics" && (
+              <button
+                onClick={() => setActiveTab("results")}
+                className="bg-slate-800 text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-slate-700 transition-colors flex items-center gap-2 shadow-sm"
+              >
+                <FileText className="w-4 h-4" /> View Raw Results Table
+              </button>
+            )}
+          </div>
 
           {message.text && (
             <div
@@ -1275,11 +1351,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         scale testing.
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={handleSeedDefaultCandidates}
-                        disabled={isSeedingCandidates || isImporting}
+                        disabled={isSeedingCandidates || isImporting || isClearingCandidates}
                         className="bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 shrink-0 cursor-pointer shadow-sm"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
@@ -1290,13 +1366,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       <button
                         type="button"
                         onClick={handleSeedMassCandidates}
-                        disabled={isSeedingCandidates || isImporting}
+                        disabled={isSeedingCandidates || isImporting || isClearingCandidates}
                         className="bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 shrink-0 cursor-pointer shadow-sm"
                       >
                         <Database className="w-3.5 h-3.5" />
                         {isSeedingCandidates
                           ? "Populating..."
                           : "Seed 1500 Concurrent Test"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleClearAllCandidates}
+                        disabled={isSeedingCandidates || isImporting || isClearingCandidates}
+                        className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg text-xs transition-colors flex items-center gap-2 shrink-0 cursor-pointer shadow-sm"
+                      >
+                        <ShieldAlert className="w-3.5 h-3.5" />
+                        {isClearingCandidates ? "Removing..." : "Remove All Students"}
                       </button>
                     </div>
                   </div>
@@ -1491,37 +1576,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
             )}
 
             {activeTab === "subjects" && (
-              <form onSubmit={handleAddSubject} className="space-y-5">
+              <div className="space-y-5">
                 <div>
                   <h3 className="text-lg font-bold text-slate-800 mb-1">
-                    Add Examination Subject
+                    JAMB Subject Combinations
                   </h3>
                   <p className="text-sm text-slate-500 mb-6">
-                    Define a core subject identifier.
+                    Core subjects are currently frozen for JAMB configuration. You cannot add new subjects.
                   </p>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Subject Name
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={subjectTitle}
-                    onChange={(e) => setSubjectTitle(e.target.value)}
-                    className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                    placeholder="e.g. Mathematics 101"
-                  />
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {subjectsList.map(s => (
+                    <div key={s.id} className="p-4 bg-slate-50 rounded-lg border border-slate-200 font-medium text-slate-700">
+                      {s.name}
+                    </div>
+                  ))}
                 </div>
-                <div className="pt-4">
-                  <button
-                    type="submit"
-                    className="bg-slate-900 text-white px-8 py-3 rounded-lg font-medium hover:bg-slate-800 transition-colors"
-                  >
-                    Save Subject
-                  </button>
-                </div>
-              </form>
+              </div>
             )}
 
             {activeTab === "exam" && (
@@ -1653,7 +1724,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       Insert new standardized questions.
                     </p>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">
                         Points / Weight
@@ -1671,6 +1742,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         }
                         className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        Subject
+                      </label>
+                      <select
+                        required
+                        value={question.subject}
+                        onChange={(e) =>
+                          setQuestion({ ...question, subject: e.target.value })
+                        }
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
+                      >
+                        <option value="General">General</option>
+                        {subjectsList.map((s) => (
+                          <option key={s.id} value={s.name}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">
@@ -1972,6 +2063,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 )}
               </div>
             )}
+            {activeTab === "analytics" && (
+              <AdminAnalytics
+                results={results}
+                onRefresh={fetchResults}
+                isLoading={loadingResults}
+              />
+            )}
+
             {activeTab === "security" && (
               <div className="space-y-5">
                 <div className="flex justify-between items-center mb-6">

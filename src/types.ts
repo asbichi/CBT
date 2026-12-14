@@ -10,6 +10,8 @@ export interface Question {
   correctAnswer?: string | string[]; // Single string for mcq/tf/fill, array for mrx. Omit for essay.
   points: number;
   subject?: string;
+  section?: string; // e.g., 'The Life Changer (Prescribed Novel)', 'Lexis & Structure', 'Oral English'
+  topic?: string;
   difficulty?: string;
 }
 
@@ -35,4 +37,18 @@ export interface CandidateInfo {
   id: string;
   examTitle: string;
   subject: string;
+  subjects?: string[];
+}
+
+export type ExamFormatType = 'standard' | 'extended' | 'express';
+
+export interface ExamFormatConfig {
+  id: ExamFormatType;
+  title: string;
+  description: string;
+  englishCount: number;
+  otherSubjectCount: number;
+  totalQuestions: number; // For 4 subjects (1 Eng + 3 others)
+  durationMinutes: number;
+  badge: string;
 }

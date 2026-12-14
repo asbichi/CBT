@@ -8,8 +8,9 @@ interface FormFieldProps {
 }
 
 export const FormField: React.FC<FormFieldProps> = ({ question, answer, onAnswerChange }) => {
-  
-  if (question.type === 'mcq' || question.type === 'tf') {
+  const normalizedType = (question.type || (question.options && question.options.length > 0 ? 'mcq' : 'essay')).toLowerCase();
+
+  if (normalizedType === 'mcq' || normalizedType === 'tf' || (!['mrx', 'fill', 'essay'].includes(normalizedType) && question.options && question.options.length > 0)) {
     const currentAnswer = (answer as string) || '';
     return (
       <div className="space-y-4">
@@ -48,7 +49,7 @@ export const FormField: React.FC<FormFieldProps> = ({ question, answer, onAnswer
     );
   }
 
-  if (question.type === 'mrx') {
+  if (normalizedType === 'mrx' || normalizedType === 'multiple') {
     const currentAnswers = (Array.isArray(answer) ? answer : []) as string[];
     return (
       <div className="space-y-4">
@@ -101,11 +102,11 @@ export const FormField: React.FC<FormFieldProps> = ({ question, answer, onAnswer
     );
   }
 
-  if (question.type === 'fill') {
+  if (normalizedType === 'fill') {
       return (
           <div>
                <input 
-                  type="text"
+                  type="text" 
                   value={(answer as string) || ''}
                   onChange={(e) => onAnswerChange(e.target.value)}
                   placeholder="Type your answer here..."
@@ -117,24 +118,21 @@ export const FormField: React.FC<FormFieldProps> = ({ question, answer, onAnswer
       )
   }
 
-  if (question.type === 'essay') {
-      return (
-          <div className="flex flex-col h-full">
-              <textarea 
-                  value={(answer as string) || ''}
-                  onChange={(e) => onAnswerChange(e.target.value)}
-                  placeholder="Enter your essay response..."
-                  className="w-full min-h-[300px] p-4 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow resize-y placeholder-slate-400"
-                  spellCheck="false"
-              />
-              <div className="flex justify-end mt-2">
-                  <span className="text-xs font-mono text-slate-400">
-                      Chars: {((answer as string) || '').length}
-                  </span>
-              </div>
+  // Default to essay / text response
+  return (
+      <div className="flex flex-col h-full">
+          <textarea 
+              value={(answer as string) || ''}
+              onChange={(e) => onAnswerChange(e.target.value)}
+              placeholder="Enter your response..."
+              className="w-full min-h-[300px] p-4 text-slate-800 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow resize-y placeholder-slate-400"
+              spellCheck="false"
+          />
+          <div className="flex justify-end mt-2">
+              <span className="text-xs font-mono text-slate-400">
+                  Chars: {((answer as string) || '').length}
+              </span>
           </div>
-      )
-  }
-
-  return <div>Unsupported question type</div>;
+      </div>
+  );
 };
