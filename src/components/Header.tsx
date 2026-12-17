@@ -39,15 +39,26 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Quick Review Summary Action */}
         {onOpenReviewSummary && (
-          <div className="p-2 sm:p-3 flex items-center justify-center border-b sm:border-b-0 sm:border-r border-slate-700/50 bg-slate-800/40">
+          <div className="p-2 sm:p-3 flex items-center justify-center border-b sm:border-b-0 sm:border-r border-slate-700/50 bg-slate-800/40 gap-2">
             <button
               onClick={onOpenReviewSummary}
-              className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm border border-blue-500/40 cursor-pointer"
+              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm border border-blue-500/40 cursor-pointer"
               id="header-review-summary-btn"
               title="Quickly review all questions, filter by answered, unanswered, or marked for review"
             >
               <FileText className="w-4 h-4 text-blue-200" />
               <span>Review Summary</span>
+            </button>
+            <button
+              onClick={() => (window as any).__OPEN_CALCULATOR__?.()}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm border border-emerald-500/40 cursor-pointer"
+              id="header-calculator-btn"
+              title="Open CBT Scientific Calculator"
+            >
+              <svg className="w-4 h-4 text-emerald-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span>Calculator</span>
             </button>
           </div>
         )}

@@ -16,6 +16,7 @@ import { Login } from "./components/Login";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { ExamSummary } from "./components/ExamSummary";
 import { EarlyWarningModal } from "./components/EarlyWarningModal";
+import { CalculatorModal } from "./components/CalculatorModal";
 
 import { useTimer } from "./hooks/useTimer";
 import { useSecurity } from "./hooks/useSecurity";
@@ -172,6 +173,14 @@ export default function App() {
   const [theme, setTheme] = useState<string>("red");
   const [showEarlyWarningModal, setShowEarlyWarningModal] = useState(false);
   const [hasDismissedEarlyWarning, setHasDismissedEarlyWarning] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
+
+  useEffect(() => {
+    (window as any).__OPEN_CALCULATOR__ = () => setShowCalculator(true);
+    return () => {
+      delete (window as any).__OPEN_CALCULATOR__;
+    };
+  }, []);
 
   // Concurrency & idempotency guards for simultaneous submissions
   const isSubmittingRef = useRef(false);
@@ -1543,6 +1552,11 @@ export default function App() {
       )}
 
       <SecurityAlerts warnings={warnings} onDismiss={dismissWarning} />
+
+      <CalculatorModal
+        isOpen={showCalculator}
+        onClose={() => setShowCalculator(false)}
+      />
     </div>
   );
 }
