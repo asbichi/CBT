@@ -27,9 +27,19 @@ import {
   setDoc,
   getDoc,
   deleteDoc,
+  writeBatch,
 } from "firebase/firestore";
-import { seedQuestionsDB } from "../lib/seedQuestions";
+import { seedQuestionsDB, syncRecruitmentExamDB } from "../lib/seedQuestions";
+import { recruitmentQuestions } from "../lib/recruitmentQuestions";
 import { defaultCandidates } from "../lib/defaultCandidates";
+import {
+  HIDE_JAMB_CONTENT,
+  RECRUITMENT_EXAM_FROZEN,
+  isJambQuestion,
+  isJambSubject,
+  isRecruitmentQuestion,
+  isRecruitmentSubject,
+} from "../lib/jambArchive";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -185,6 +195,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           part.includes("id") ||
           part.includes("reg") ||
           part.includes("num") ||
+          part.includes("phone") ||
+          part.includes("mobile") ||
+          part.includes("tel") ||
           part.includes("name") ||
           part.includes("student") ||
           part.includes("candidate") ||
@@ -200,9 +213,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
       if (isHeaderRow) {
         hasHeaders = true;
-        // Identify registration/candidate ID index
+        // Identify registration/candidate ID / phone index
         const foundIdIndex = firstRowStr.findIndex(
           (p) =>
+            p.includes("phone") ||
+            p.includes("mobile") ||
+            p.includes("tel") ||
             p.includes("id") ||
             p.includes("reg") ||
             p.includes("num") ||
@@ -519,7 +535,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         const querySnapshot = await getDocs(collection(db, "subjects"));
         const subs: {id: string, name: string}[] = [];
         querySnapshot.forEach(doc => {
-          subs.push({ id: doc.id, name: doc.data().name || "Unknown" });
+          const subName = doc.data().name || "Unknown";
+          const includeSub = HIDE_JAMB_CONTENT
+            ? !isJambSubject(subName)
+            : !isRecruitmentSubject(subName);
+          if (includeSub) {
+            subs.push({ id: doc.id, name: subName });
+          }
         });
         setSubjectsList(subs);
       } catch (e) {
@@ -546,24 +568,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   // Timing/Exam settings Map to 'exams' table
   const [examConfig, setExamConfig] = useState({
     title: "",
-    duration: 60,
-    marks: 100,
+    duration: HIDE_JAMB_CONTENT ? 60 : 120,
+    marks: HIDE_JAMB_CONTENT ? 100 : 180,
   });
   const [globalTheme, setGlobalTheme] = useState("red");
+  const [isExamFrozen, setIsExamFrozen] = useState(false);
+  const [isUpdatingFreeze, setIsUpdatingFreeze] = useState(false);
 
   useEffect(() => {
-    const fetchTheme = async () => {
+    const fetchSettings = async () => {
       try {
-        const themeDoc = await getDoc(doc(db, "settings", "global_theme"));
+        const [themeDoc, controlDoc] = await Promise.all([
+          getDoc(doc(db, "settings", "global_theme")),
+          getDoc(doc(db, "settings", "exam_control")),
+        ]);
         if (themeDoc.exists()) {
           setGlobalTheme(themeDoc.data().theme || "red");
+        }
+        if (controlDoc.exists()) {
+          setIsExamFrozen(Boolean(controlDoc.data().isFrozen));
         }
       } catch (e) {
         console.error(e);
       }
     };
-    fetchTheme();
+    fetchSettings();
   }, []);
+
+  const handleToggleExamFreeze = async () => {
+    setIsUpdatingFreeze(true);
+    try {
+      const nextFrozen = !isExamFrozen;
+      await setDoc(
+        doc(db, "settings", "exam_control"),
+        {
+          isFrozen: nextFrozen,
+          updated_at: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+      setIsExamFrozen(nextFrozen);
+      showMessage(
+        "success",
+        nextFrozen
+          ? "Examination portal has been frozen. Candidates cannot start or resume tests until unfrozen."
+          : "Examination portal has been unfrozen and is now open for candidates.",
+      );
+    } catch (err: any) {
+      showMessage("error", err.message || "Failed to update exam freeze status.");
+    } finally {
+      setIsUpdatingFreeze(false);
+    }
+  };
 
   const handleSaveTheme = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -624,21 +680,297 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         answer: "",
         points: 1,
       });
+      await fetchQuestions();
     } catch (err: any) {
       showMessage("error", err.message);
     }
   };
 
   const [isSeeding, setIsSeeding] = useState(false);
+  const [isSyncingRecruitment, setIsSyncingRecruitment] = useState(false);
+  const [pastedQuestionsText, setPastedQuestionsText] = useState("");
+  const [isUploadingQuestions, setIsUploadingQuestions] = useState(false);
+  const [isDraggingQuestions, setIsDraggingQuestions] = useState(false);
+
   const handleSeedQuestions = async () => {
     setIsSeeding(true);
     const res = await seedQuestionsDB();
     setIsSeeding(false);
     if (res.success) {
       showMessage("success", res.message);
+      await fetchQuestions();
     } else {
       showMessage("error", res.message);
     }
+  };
+
+  const handleSyncRecruitmentDB = async () => {
+    setIsSyncingRecruitment(true);
+    const res = await syncRecruitmentExamDB();
+    setIsSyncingRecruitment(false);
+    if (res.success) {
+      showMessage("success", res.message);
+      await fetchQuestions();
+    } else {
+      showMessage("error", res.message);
+    }
+  };
+
+  const processQuestionImport = async (rawData: any, isBinary: boolean) => {
+    setIsUploadingQuestions(true);
+    try {
+      const parsedQuestions: Array<{
+        question_text: string;
+        options: string[];
+        correct_answer: string;
+        subject: string;
+        question_type: string;
+        points: number;
+      }> = [];
+
+      if (!isBinary && typeof rawData === "string") {
+        const lines = rawData
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(
+            (l) =>
+              l.length > 0 &&
+              !l.toLowerCase().startsWith("correct answers appear below"),
+          );
+
+        // Detect 6-line block format (Question, Opt1, Opt2, Opt3, Opt4, [A-D]. Answer)
+        const hasLetteredAnswers = lines.some((l) => /^[A-D]\.\s+/.test(l));
+        if (hasLetteredAnswers && lines.length >= 6) {
+          for (let i = 0; i + 5 < lines.length; ) {
+            const qText = lines[i];
+            const optA = lines[i + 1];
+            const optB = lines[i + 2];
+            const optC = lines[i + 3];
+            const optD = lines[i + 4];
+            const ansLine = lines[i + 5];
+            const match = /^([A-D])\.\s+(.+)$/.exec(ansLine);
+            if (match) {
+              const letterIdx = match[1].charCodeAt(0) - 65;
+              const opts = [optA, optB, optC, optD];
+              const exactAns = opts[letterIdx] || match[2].trim();
+              parsedQuestions.push({
+                question_text: qText,
+                options: opts,
+                correct_answer: exactAns,
+                subject: "Recruitment Aptitude",
+                question_type: "mcq",
+                points: 1,
+              });
+              i += 6;
+            } else {
+              i += 1;
+            }
+          }
+        }
+      }
+
+      // Fallback to CSV / Excel spreadsheet rows if not parsed as 6-line blocks
+      if (parsedQuestions.length === 0) {
+        const workbook = XLSX.read(rawData, {
+          type: isBinary ? "array" : "string",
+        });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        if (worksheet) {
+          const rows = XLSX.utils.sheet_to_json<any[]>(worksheet, {
+            header: 1,
+          });
+          const nonEmptyRows = rows.filter(
+            (r) =>
+              r &&
+              r.some(
+                (c) => c !== null && c !== undefined && String(c).trim() !== "",
+              ),
+          );
+
+          if (nonEmptyRows.length > 0) {
+            const firstRowStr = nonEmptyRows[0].map((c) =>
+              String(c || "")
+                .trim()
+                .toLowerCase(),
+            );
+            const hasHeader = firstRowStr.some(
+              (h) =>
+                h.includes("question") ||
+                h.includes("option") ||
+                h.includes("answer") ||
+                h.includes("subject"),
+            );
+            const startIdx = hasHeader ? 1 : 0;
+
+            for (let i = startIdx; i < nonEmptyRows.length; i++) {
+              const r = nonEmptyRows[i];
+              // Support 1-column 6-line sheets inside Excel/CSV as well
+              if (r.length === 1 && !hasHeader && i + 5 < nonEmptyRows.length) {
+                const ansCell = String(nonEmptyRows[i + 5][0] || "").trim();
+                const m = /^([A-D])\.\s+(.+)$/.exec(ansCell);
+                if (m) {
+                  const opts = [
+                    String(nonEmptyRows[i + 1][0] || "").trim(),
+                    String(nonEmptyRows[i + 2][0] || "").trim(),
+                    String(nonEmptyRows[i + 3][0] || "").trim(),
+                    String(nonEmptyRows[i + 4][0] || "").trim(),
+                  ];
+                  const idx = m[1].charCodeAt(0) - 65;
+                  parsedQuestions.push({
+                    question_text: String(r[0] || "").trim(),
+                    options: opts,
+                    correct_answer: opts[idx] || m[2].trim(),
+                    subject: "Recruitment Aptitude",
+                    question_type: "mcq",
+                    points: 1,
+                  });
+                  i += 5;
+                  continue;
+                }
+              }
+
+              const qText = String(r[0] || "").trim();
+              if (
+                !qText ||
+                qText.toLowerCase().startsWith("correct answers appear below")
+              ) {
+                continue;
+              }
+              const opts = [r[1], r[2], r[3], r[4]]
+                .map((v) => String(v || "").trim())
+                .filter(Boolean);
+              let rawAns = String(r[5] || "").trim();
+              const subj = String(r[6] || "Recruitment Aptitude").trim();
+              if (/^[A-D]$/i.test(rawAns) && opts.length >= 4) {
+                rawAns =
+                  opts[rawAns.toUpperCase().charCodeAt(0) - 65] || rawAns;
+              }
+              if (opts.length >= 2 && rawAns) {
+                parsedQuestions.push({
+                  question_text: qText,
+                  options: opts,
+                  correct_answer: rawAns,
+                  subject: subj || "Recruitment Aptitude",
+                  question_type: "mcq",
+                  points: 1,
+                });
+              }
+            }
+          }
+        }
+      }
+
+      if (parsedQuestions.length === 0) {
+        showMessage(
+          "error",
+          "No valid questions found. Use CSV/Excel (Question, Opt A, Opt B, Opt C, Opt D, Answer, Subject) or 6-line MCQ blocks.",
+        );
+        return;
+      }
+
+      const existingSnap = await getDocs(collection(db, "questions"));
+      const existingTexts = new Set<string>();
+      existingSnap.forEach((d) => {
+        const txt = String(d.data().question_text || "")
+          .trim()
+          .toLowerCase();
+        if (txt) existingTexts.add(txt);
+      });
+
+      const newQuestions = parsedQuestions.filter(
+        (pq) => !existingTexts.has(pq.question_text.trim().toLowerCase()),
+      );
+
+      if (newQuestions.length > 0) {
+        let batch = writeBatch(db);
+        let count = 0;
+        const qColl = collection(db, "questions");
+        for (const nq of newQuestions) {
+          batch.set(doc(qColl), {
+            ...nq,
+            created_at: new Date().toISOString(),
+          });
+          count++;
+          if (count === 400) {
+            await batch.commit();
+            batch = writeBatch(db);
+            count = 0;
+          }
+        }
+        if (count > 0) {
+          await batch.commit();
+        }
+      }
+
+      showMessage(
+        "success",
+        `Uploaded ${newQuestions.length} new question(s) (${parsedQuestions.length - newQuestions.length} duplicate(s) skipped).`,
+      );
+      await fetchQuestions();
+    } catch (err: any) {
+      showMessage(
+        "error",
+        `Failed to upload questions: ${err.message || err}`,
+      );
+    } finally {
+      setIsUploadingQuestions(false);
+    }
+  };
+
+  const handleQuestionFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const isExcel =
+      file.name.toLowerCase().endsWith(".xlsx") ||
+      file.name.toLowerCase().endsWith(".xls");
+    const reader = new FileReader();
+    if (isExcel) {
+      reader.onload = async (ev) => {
+        if (ev.target?.result) await processQuestionImport(ev.target.result, true);
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = async (ev) => {
+        if (typeof ev.target?.result === "string") {
+          await processQuestionImport(ev.target.result, false);
+        }
+      };
+      reader.readAsText(file);
+    }
+    e.target.value = "";
+  };
+
+  const handleQuestionDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingQuestions(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    const isExcel =
+      file.name.toLowerCase().endsWith(".xlsx") ||
+      file.name.toLowerCase().endsWith(".xls");
+    const reader = new FileReader();
+    if (isExcel) {
+      reader.onload = async (ev) => {
+        if (ev.target?.result) await processQuestionImport(ev.target.result, true);
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      reader.onload = async (ev) => {
+        if (typeof ev.target?.result === "string") {
+          await processQuestionImport(ev.target.result, false);
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const handleImportPastedQuestions = async () => {
+    if (!pastedQuestionsText.trim()) return;
+    await processQuestionImport(pastedQuestionsText, false);
+    setPastedQuestionsText("");
   };
 
   const handleSeedMassCandidates = async () => {
@@ -816,7 +1148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setImportStatus("complete");
       showMessage(
         "success",
-        `Successfully populated all 88 DITM candidates into the database!`,
+        `Successfully populated all ${defaultCandidates.length} candidates into the database!`,
       );
     } catch (err: any) {
       setImportStatus("error");
@@ -856,6 +1188,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
+  const [isClearingResults, setIsClearingResults] = useState(false);
+
+  const handleClearDoneExams = async () => {
+    if (
+      !window.confirm(
+        "Are you sure you want to clear ALL done examination results and active sessions? Workers will be able to take the examination fresh.",
+      )
+    ) {
+      return;
+    }
+    setIsClearingResults(true);
+    try {
+      const [resultsSnap, sessionsSnap] = await Promise.all([
+        getDocs(collection(db, "exam_results")),
+        getDocs(collection(db, "exam_sessions")),
+      ]);
+      const docsToDelete = [...resultsSnap.docs, ...sessionsSnap.docs];
+      for (let i = 0; i < docsToDelete.length; i += 400) {
+        const batch = writeBatch(db);
+        docsToDelete.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+      setResults([]);
+      showMessage(
+        "success",
+        `Cleared ${resultsSnap.size} completed exam record(s) and ${sessionsSnap.size} session(s).`,
+      );
+    } catch (err: any) {
+      showMessage("error", `Failed to clear done exam records: ${err.message || err}`);
+    } finally {
+      setIsClearingResults(false);
+    }
+  };
+
   const fetchResults = async () => {
     setLoadingResults(true);
     try {
@@ -883,28 +1249,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   }, [activeTab]);
 
+  const fetchQuestions = async () => {
+    setLoadingQuestions(true);
+    const data: any[] = [];
+    const seenTexts = new Set<string>();
+    try {
+      const snapshot = await getDocs(collection(db, "questions"));
+      snapshot.forEach((d) => {
+        const item: any = { id: d.id, ...d.data() };
+        const includeQ = HIDE_JAMB_CONTENT
+          ? !isJambQuestion(item)
+          : !isRecruitmentQuestion(item);
+        if (includeQ) {
+          data.push(item);
+          const norm = String(item.question_text || item.text || "")
+            .trim()
+            .toLowerCase();
+          if (norm) seenTexts.add(norm);
+        }
+      });
+      data.sort((a, b) =>
+        String(b.created_at || "").localeCompare(String(a.created_at || "")),
+      );
+    } catch (error) {
+      console.error("Error fetching questions:", error);
+    } finally {
+      if (HIDE_JAMB_CONTENT) {
+        recruitmentQuestions.forEach((rq) => {
+          const norm = rq.text.trim().toLowerCase();
+          if (!seenTexts.has(norm)) {
+            seenTexts.add(norm);
+            data.push({
+              id: rq.id,
+              question_text: rq.text,
+              subject: rq.subject,
+              question_type: rq.type,
+              options: rq.options,
+              correct_answer: rq.correctAnswer,
+            });
+          }
+        });
+      }
+      setQuestionsList(data);
+      setLoadingQuestions(false);
+    }
+  };
+
   useEffect(() => {
     if (activeTab === "questions") {
-      const fetchQuestions = async () => {
-        setLoadingQuestions(true);
-        try {
-          const qQuery = query(
-            collection(db, "questions"),
-            orderBy("created_at", "desc"),
-          );
-          const snapshot = await getDocs(qQuery);
-          const data: any[] = [];
-          snapshot.forEach((doc) => {
-            data.push({ id: doc.id, ...doc.data() });
-          });
-          setQuestionsList(data);
-        } catch (error) {
-          console.error("Error fetching questions:", error);
-          showMessage("error", "Failed to load questions.");
-        } finally {
-          setLoadingQuestions(false);
-        }
-      };
       fetchQuestions();
     }
   }, [activeTab]);
@@ -1167,12 +1559,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           >
             <Users className="w-5 h-5 mr-3 flex-shrink-0" /> Manage Students
           </button>
-          <button
-            onClick={() => setActiveTab("subjects")}
-            className={`w-full flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors justify-start ${activeTab === "subjects" ? "bg-primary-600 text-white" : "text-slate-300 hover:bg-slate-800"}`}
-          >
-            <BookOpen className="w-5 h-5 mr-3 flex-shrink-0" /> Manage Subjects
-          </button>
+          {!HIDE_JAMB_CONTENT && (
+            <button
+              onClick={() => setActiveTab("subjects")}
+              className={`w-full flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors justify-start ${activeTab === "subjects" ? "bg-primary-600 text-white" : "text-slate-300 hover:bg-slate-800"}`}
+            >
+              <BookOpen className="w-5 h-5 mr-3 flex-shrink-0" /> Manage Subjects
+            </button>
+          )}
           <button
             onClick={() => setActiveTab("exam")}
             className={`w-full flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors justify-start ${activeTab === "exam" ? "bg-primary-600 text-white" : "text-slate-300 hover:bg-slate-800"}`}
@@ -1267,7 +1661,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="md:col-span-2">
                       <label className="block text-sm font-medium text-slate-700 mb-1">
-                        Registration Number
+                        Registration Number (Phone Number)
                       </label>
                       <input
                         required
@@ -1277,7 +1671,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                           setStudent({ ...student, id: e.target.value })
                         }
                         className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                        placeholder="e.g. DIT-001"
+                        placeholder="e.g. 09030605150"
                       />
                     </div>
                     <div>
@@ -1346,9 +1740,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         Candidate Quick Setup
                       </h4>
                       <p className="text-xs text-slate-600">
-                        Instantly populate the system with standard DITM
-                        candidates or generate 1500 concurrent candidates for
-                        scale testing.
+                        Instantly populate the system with the {defaultCandidates.length} registered
+                        candidates (phone numbers as registration numbers) or
+                        generate 1500 concurrent candidates for scale testing.
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1361,7 +1755,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         <CheckCircle className="w-3.5 h-3.5" />
                         {isSeedingCandidates
                           ? "Populating..."
-                          : "Seed 88 Candidates"}
+                          : `Seed ${defaultCandidates.length} Candidates`}
                       </button>
                       <button
                         type="button"
@@ -1398,11 +1792,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         className={`flex flex-col items-start p-3 rounded-lg border text-left transition-all ${importFormat === "id-first-last" ? "border-primary-500 bg-primary-50/20 ring-1 ring-primary-500" : "border-slate-200 bg-white hover:border-slate-300"}`}
                       >
                         <span className="text-xs font-bold text-slate-800">
-                          Registration Number, First Name, Surname
+                          Phone / Reg No, First Name, Surname
                         </span>
                         <span className="text-[10px] text-slate-500 mt-0.5">
-                          Example: DICT-001-001, Aisha, Anan Abubakar (Standard
-                          DITM layout)
+                          Example: 09030605150, Aisha, Sani
                         </span>
                       </button>
                       <button
@@ -1411,10 +1804,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         className={`flex flex-col items-start p-3 rounded-lg border text-left transition-all ${importFormat === "id-last-first" ? "border-primary-500 bg-primary-50/20 ring-1 ring-primary-500" : "border-slate-200 bg-white hover:border-slate-300"}`}
                       >
                         <span className="text-xs font-bold text-slate-800">
-                          Registration Number, Surname, First Name
+                          Phone / Reg No, Surname, First Name
                         </span>
                         <span className="text-[10px] text-slate-500 mt-0.5">
-                          Example: DICT-001-001, Anan Abubakar, Aisha
+                          Example: 09030605150, Sani, Aisha
                         </span>
                       </button>
                     </div>
@@ -1550,8 +1943,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                           className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-slate-50 focus:bg-white transition-all resize-none outline-none"
                           placeholder={
                             importFormat === "id-first-last"
-                              ? "DICT-001-001, Aisha, Anan Abubakar\nDICT-001-002, Sa'adatu, Muhammad Bello"
-                              : "DICT-001-001, Anan Abubakar, Aisha\nDICT-001-002, Muhammad Bello, Sa'adatu"
+                              ? "09030605150, Aisha, Sani\n08146061031, Amra, Rabiu Bala"
+                              : "09030605150, Sani, Aisha\n08146061031, Rabiu Bala, Amra"
                           }
                           value={pastedCSV}
                           onChange={(e) => setPastedCSV(e.target.value)}
@@ -1575,7 +1968,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
               </div>
             )}
 
-            {activeTab === "subjects" && (
+            {activeTab === "subjects" && !HIDE_JAMB_CONTENT && (
               <div className="space-y-5">
                 <div>
                   <h3 className="text-lg font-bold text-slate-800 mb-1">
@@ -1597,6 +1990,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
             {activeTab === "exam" && (
               <div className="space-y-8">
+                {/* Examination Mode & Freeze Status */}
+                <div className="p-5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold text-slate-900">
+                        Examination Status &amp; Freeze Control
+                      </h3>
+                      {RECRUITMENT_EXAM_FROZEN && (
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                          Recruitment Exam: Frozen (Preserved)
+                        </span>
+                      )}
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                          isExamFrozen
+                            ? "bg-red-100 text-red-800 border-red-300"
+                            : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                        }`}
+                      >
+                        {HIDE_JAMB_CONTENT ? "Recruitment" : "JAMB Setup"}:{" "}
+                        {isExamFrozen ? "Frozen" : "Active & Unfrozen"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600">
+                      {isExamFrozen
+                        ? "Student portal access is currently paused. Unfreeze to allow candidates to sign in."
+                        : "The JAMB CBT setup and question bank are active and open to candidates. The previous recruitment examination is safely frozen."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleExamFreeze}
+                    disabled={isUpdatingFreeze}
+                    className={`px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer shadow-sm disabled:opacity-50 ${
+                      isExamFrozen
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                        : "bg-amber-600 hover:bg-amber-700 text-white"
+                    }`}
+                  >
+                    {isUpdatingFreeze
+                      ? "Updating..."
+                      : isExamFrozen
+                        ? "Unfreeze Active Exam"
+                        : "Freeze Active Exam"}
+                  </button>
+                </div>
+
                 <form onSubmit={handleAddExam} className="space-y-5">
                   <div>
                     <h3 className="text-lg font-bold text-slate-800 mb-1">
@@ -1715,6 +2155,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
 
             {activeTab === "questions" && (
               <div className="space-y-8">
+                {HIDE_JAMB_CONTENT ? (
+                  <div className="p-5 rounded-xl border border-primary-200 bg-primary-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                    <div className="space-y-1">
+                      <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <Database className="w-5 h-5 text-primary-600" />
+                        Recruitment Question Bank (100 Active Questions)
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        The 100 uploaded recruitment aptitude test questions are active for the 100-question, 60-minute examination (marked out of 100). Click below to persist them to Firestore and clean any misplaced question rows from the student directory.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSyncRecruitmentDB}
+                      disabled={isSyncingRecruitment}
+                      className="bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-semibold px-4 py-2.5 rounded-lg text-xs transition-colors flex items-center gap-2 shrink-0 cursor-pointer shadow-sm"
+                    >
+                      <CheckCircle className="w-4 h-4" />
+                      {isSyncingRecruitment
+                        ? "Syncing Recruitment DB..."
+                        : "Sync 100 Recruitment Questions & Clean Students DB"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="p-5 rounded-xl border border-emerald-200 bg-emerald-50/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                          <Database className="w-5 h-5 text-emerald-600" />
+                          JAMB UTME Question Bank Active
+                        </h3>
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
+                          Recruitment Exam Frozen (100 Qs &amp; 18 Candidates Preserved)
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        All JAMB UTME subjects and questions (including English Language with Prescribed Novel, Lexis &amp; Structure, Oral English, and all core subjects) are unfrozen and active.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 <form onSubmit={handleAddQuestion} className="space-y-5">
                   <div>
                     <h3 className="text-lg font-bold text-slate-800 mb-1">
@@ -1756,6 +2238,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white"
                       >
                         <option value="General">General</option>
+                        <option value="Recruitment Aptitude">Recruitment Aptitude</option>
+                        <option value="Customer Service">Customer Service</option>
+                        <option value="ICT & Office Skills">ICT &amp; Office Skills</option>
+                        <option value="Verbal Reasoning">Verbal Reasoning</option>
+                        <option value="Numerical & Retail Math">Numerical &amp; Retail Math</option>
+                        <option value="Retail & Inventory">Retail &amp; Inventory</option>
+                        <option value="Workplace Safety">Workplace Safety</option>
+                        <option value="Workplace Ethics">Workplace Ethics</option>
                         {subjectsList.map((s) => (
                           <option key={s.id} value={s.name}>
                             {s.name}
@@ -1836,14 +2326,95 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     </button>
                   </div>
                 </form>
+
+                {/* Bulk Upload Questions */}
+                <div className="border-t border-slate-200 pt-8 mt-8">
+                  <h3 className="text-lg font-bold text-slate-800 mb-1">
+                    Bulk Upload Questions
+                  </h3>
+                  <p className="text-sm text-slate-500 mb-4">
+                    Upload a CSV, Excel, or TXT file, or paste questions directly below. Supports tabular format (
+                    <code className="bg-slate-100 px-1 py-0.5 rounded text-xs text-slate-700">
+                      Question, Option A, Option B, Option C, Option D, Answer, Subject
+                    </code>
+                    ) or 6-line MCQ blocks.
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    <div className="space-y-3">
+                      <span className="block text-sm font-semibold text-slate-700">
+                        Option 1: Drag & Drop Questions File
+                      </span>
+                      <label
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDraggingQuestions(true);
+                        }}
+                        onDragLeave={() => setIsDraggingQuestions(false)}
+                        onDrop={handleQuestionDrop}
+                        className={`flex items-center justify-center w-full h-40 px-4 transition rounded-xl border-2 border-dashed appearance-none cursor-pointer focus:outline-none ${isDraggingQuestions ? "border-primary-500 bg-primary-50/60" : "border-slate-300 bg-white hover:border-primary-400 hover:bg-slate-50"}`}
+                      >
+                        <span className="flex flex-col items-center space-y-2 pointer-events-none">
+                          <UploadCloud
+                            className={`w-8 h-8 transition-colors ${isDraggingQuestions ? "text-primary-500" : "text-slate-400"}`}
+                          />
+                          <span
+                            className={`font-semibold text-xs text-center transition-colors ${isDraggingQuestions ? "text-primary-700" : "text-slate-600"}`}
+                          >
+                            {isUploadingQuestions
+                              ? "Uploading questions..."
+                              : isDraggingQuestions
+                                ? "Drop your questions file here!"
+                                : "Drop CSV, Excel, or TXT file here, or click to browse"}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            Accepts .csv, .xlsx, .xls, .txt files
+                          </span>
+                        </span>
+                        <input
+                          type="file"
+                          accept=".csv,.xlsx,.xls,.txt"
+                          onChange={handleQuestionFileUpload}
+                          disabled={isUploadingQuestions}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="space-y-3">
+                      <span className="block text-sm font-semibold text-slate-700">
+                        Option 2: Paste Questions Text
+                      </span>
+                      <textarea
+                        rows={4}
+                        className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-slate-50 focus:bg-white transition-all resize-none outline-none"
+                        placeholder={"Question text, Option A, Option B, Option C, Option D, Correct Answer, Subject"}
+                        value={pastedQuestionsText}
+                        onChange={(e) => setPastedQuestionsText(e.target.value)}
+                        disabled={isUploadingQuestions}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleImportPastedQuestions}
+                        disabled={!pastedQuestionsText.trim() || isUploadingQuestions}
+                        className="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-medium py-3 rounded-lg text-sm transition-colors flex items-center justify-center gap-2 shadow-sm"
+                      >
+                        <Database className="w-4 h-4" />
+                        {isUploadingQuestions
+                          ? "Uploading Questions..."
+                          : "Import Pasted Questions"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="border-t border-slate-200 pt-8 mt-8">
                   <div className="flex justify-between items-center mb-4">
                     <div>
                       <h3 className="text-lg font-bold text-slate-800 mb-1">
-                        Question Bank Repository
+                        Question Bank Repository ({questionsList.length})
                       </h3>
                       <p className="text-sm text-slate-500">
-                        Manage and search existing questions.
+                        Manage and search existing active questions.
                       </p>
                     </div>
                     <input
@@ -1883,7 +2454,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                             .filter((q) => {
                               const search = questionsSearchTerm.toLowerCase();
                               const text = (
-                                q.question_text || ""
+                                q.question_text || q.text || ""
                               ).toLowerCase();
                               const subject = (q.subject || "").toLowerCase();
                               return (
@@ -1891,25 +2462,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                                 subject.includes(search)
                               );
                             })
-                            .map((q) => (
+                            .map((q) => {
+                              const qText = q.question_text || q.text || "";
+                              const qType = q.question_type || q.type || "mcq";
+                              return (
                               <tr
                                 key={q.id}
                                 className="border-b border-slate-100 hover:bg-slate-50 transition-colors"
                               >
                                 <td
                                   className="py-3 px-4 text-sm text-slate-800 max-w-md truncate"
-                                  title={q.question_text}
+                                  title={qText}
                                 >
-                                  {q.question_text}
+                                  {qText}
                                 </td>
                                 <td className="py-3 px-4 text-sm text-slate-600">
                                   {q.subject}
                                 </td>
                                 <td className="py-3 px-4 text-sm text-slate-600 uppercase">
-                                  {q.question_type}
+                                  {qType}
                                 </td>
                               </tr>
-                            ))}
+                            );})}
                         </tbody>
                       </table>
                     </div>
@@ -1917,12 +2491,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                 </div>
                 <div className="border-t border-slate-200 pt-8 mt-8">
                   <h3 className="text-lg font-bold text-slate-800 mb-1">
-                    Auto-Generate Course Questions
+                    {HIDE_JAMB_CONTENT
+                      ? "Auto-Generate Course Questions"
+                      : "Auto-Generate Standard & JAMB Questions"}
                   </h3>
                   <p className="text-sm text-slate-500 mb-4">
-                    Click below to auto-generate 150 standard questions for
-                    EXCEL, MICROSOFT WORD, POWERPOINT, and ACCESS (600 total)
-                    into the database.
+                    {HIDE_JAMB_CONTENT
+                      ? "Click below to auto-generate 150 standard questions for EXCEL, MICROSOFT WORD, POWERPOINT, and ACCESS (600 total) into the database."
+                      : "Click below to auto-generate curated English Language (60) and core subject questions (50 each) into the database."}
                   </p>
                   <button
                     onClick={handleSeedQuestions}
@@ -1932,7 +2508,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     <Database className="w-5 h-5 mr-2" />
                     {isSeeding
                       ? "Seeding Database..."
-                      : "Seed 600 Standard Questions"}
+                      : HIDE_JAMB_CONTENT
+                        ? "Seed 600 Standard Questions"
+                        : "Seed JAMB & Course Questions"}
                   </button>
                 </div>
               </div>
@@ -1949,7 +2527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       View and download completed exam results.
                     </p>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-3">
                     <input
                       type="text"
                       placeholder="Search by Name or Reg No..."
@@ -1957,6 +2535,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                       onChange={(e) => setResultsSearchTerm(e.target.value)}
                       className="border border-slate-300 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-slate-500 focus:border-slate-500 w-64"
                     />
+                    <button
+                      onClick={handleClearDoneExams}
+                      disabled={isClearingResults}
+                      className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors flex items-center disabled:opacity-50"
+                    >
+                      <ShieldAlert className="w-4 h-4 mr-2" />{" "}
+                      {isClearingResults ? "Clearing..." : "Clear Done Exams"}
+                    </button>
                     <button
                       onClick={seedDummyResults}
                       disabled={isSeeding}

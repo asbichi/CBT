@@ -3,7 +3,7 @@ import { User, Shield, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface LoginProps {
-  onStudentLogin: (regNo: string) => Promise<void>;
+  onStudentLogin: (regNo: string) => Promise<{ success: boolean; error?: string } | void>;
   onAdminLogin: () => void;
 }
 
@@ -19,16 +19,19 @@ export const Login: React.FC<LoginProps> = ({ onStudentLogin, onAdminLogin }) =>
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (regNo.trim().length === 0) {
-      setError('Please enter a valid Registration Number');
+      setError('Please enter your registered Phone Number');
       return;
     }
     
     setLoading(true);
     setError('');
     try {
-      await onStudentLogin(regNo.trim());
+      const result = await onStudentLogin(regNo.trim());
+      if (result && !result.success) {
+        setError(result.error || 'Incorrect Phone / Registration Number.');
+      }
     } catch (err: any) {
-      setError(err.message || 'Incorrect Registration Number.');
+      setError(err.message || 'Incorrect Phone / Registration Number.');
     } finally {
       setLoading(false);
     }
@@ -120,21 +123,22 @@ export const Login: React.FC<LoginProps> = ({ onStudentLogin, onAdminLogin }) =>
                             className="space-y-6"
                         >
                             <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-2">Registration Number</label>
+                                <label className="block text-sm font-semibold text-slate-700 mb-2">Registration Number / Phone Number</label>
                                 <div className="relative group">
                                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-primary-600">
                                         <User className="h-5 w-5 text-slate-400 group-focus-within:text-primary-500 transition-colors" />
                                     </div>
                                     <input 
                                         type="text" 
+                                        inputMode="text"
                                         value={regNo}
                                         onChange={(e) => setRegNo(e.target.value)}
                                         className="block w-full pl-11 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 transition-all text-slate-800 text-sm font-medium placeholder-slate-400 outline-none"
-                                        placeholder="e.g. DIT-001"
+                                        placeholder="e.g. DICT-001-045 or 09030605150"
                                         disabled={loading}
                                     />
                                 </div>
-                                <p className="text-xs text-slate-400 mt-2 ml-1">Your exact registration number is required to proceed.</p>
+                                <p className="text-xs text-slate-400 mt-2 ml-1">Enter your assigned registration number or registered phone number to proceed.</p>
                             </div>
                             <button type="submit" disabled={loading} className="w-full relative group mt-2 disabled:opacity-75">
                                 <div className="absolute inset-0 bg-primary-600 rounded-xl blur-[8px] opacity-40 group-hover:opacity-60 transition-opacity duration-300"></div>

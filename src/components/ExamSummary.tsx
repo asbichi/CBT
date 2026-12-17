@@ -20,6 +20,7 @@ import {
   Check
 } from 'lucide-react';
 import { Question, AnswerStatus, CandidateInfo } from '../types';
+import { HIDE_JAMB_CONTENT, isJambSubject } from '../lib/jambArchive';
 
 interface ExamSummaryProps {
   questions: Question[];
@@ -62,6 +63,7 @@ export const ExamSummary: React.FC<ExamSummaryProps> = ({
 
   // Extract distinct subjects
   const allSubjects = useMemo(() => {
+    if (HIDE_JAMB_CONTENT) return [];
     const subjects = new Set<string>();
     questions.forEach(q => {
       if (q.subject) subjects.add(q.subject);
@@ -573,7 +575,7 @@ export const ExamSummary: React.FC<ExamSummaryProps> = ({
                           Q{globalIndex + 1}
                         </span>
                         <span className="text-xs font-bold px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-md">
-                          {q.subject || 'General'} (Q{subjectIndex + 1})
+                          {q.subject || 'General'} {!HIDE_JAMB_CONTENT ? `(Q${subjectIndex + 1})` : ''}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">

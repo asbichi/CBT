@@ -14,7 +14,7 @@ export interface SecurityContext {
   violations: SecurityViolation[];
 }
 
-export function useSecurity() {
+export function useSecurity(isActive: boolean = true) {
   const [securityStats, setSecurityStats] = useState<SecurityContext>({
     tabSwitches: 0,
     rightClicks: 0,
@@ -27,6 +27,8 @@ export function useSecurity() {
   const [warnings, setWarnings] = useState<string[]>([]);
 
   useEffect(() => {
+    if (!isActive) return;
+
     const addViolation = (type: SecurityViolation['type']) => {
       setSecurityStats(prev => ({
         ...prev,
@@ -92,7 +94,7 @@ export function useSecurity() {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, []);
+  }, [isActive]);
 
   const requestFullscreen = async () => {
     try {
@@ -117,5 +119,9 @@ export function useSecurity() {
       setWarnings(prev => prev.filter((_, i) => i !== index));
   }
 
-  return { securityStats, warnings, requestFullscreen, dismissWarning };
+  const clearWarnings = () => {
+      setWarnings([]);
+  }
+
+  return { securityStats, warnings, requestFullscreen, dismissWarning, clearWarnings };
 }

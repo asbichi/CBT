@@ -2,6 +2,7 @@ import React from 'react';
 import { Question } from '../types';
 import { FormField } from './FormField';
 import { BookOpen, Sparkles, Volume2, Bookmark, CheckCircle2 } from 'lucide-react';
+import { HIDE_JAMB_CONTENT } from '../lib/jambArchive';
 
 interface QuestionAreaProps {
   question: Question;
@@ -107,7 +108,7 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
       )}
 
       {/* Section Indicator (for English: Novel / Lexis & Structure / Oral English) */}
-      {question.section && sectionStyle && (
+      {!HIDE_JAMB_CONTENT && question.section && sectionStyle && (
         <div className={`mb-3 px-4 py-2 rounded-xl border flex items-center justify-between gap-3 text-xs md:text-sm font-medium ${sectionStyle.bg}`}>
           <div className="flex items-center gap-2">
             <span className={`p-1 rounded-md ${sectionStyle.badge}`}>
@@ -135,15 +136,23 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
               {question.subject || 'General'}
             </span>
 
-            {/* Subject-specific Question Number */}
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs md:text-sm font-semibold border border-slate-200">
-              Question {subjectQuestionIndex + 1} of {subjectTotal}
-            </span>
+            {HIDE_JAMB_CONTENT || selectedSubjects.length === 0 ? (
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs md:text-sm font-semibold border border-slate-200">
+                Question {currentIndex + 1} of {totalQuestions}
+              </span>
+            ) : (
+              <>
+                {/* Subject-specific Question Number */}
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs md:text-sm font-semibold border border-slate-200">
+                  Question {subjectQuestionIndex + 1} of {subjectTotal}
+                </span>
 
-            {/* Overall Question Counter */}
-            <span className="text-slate-400 text-xs font-medium">
-              (Overall: #{currentIndex + 1} of {totalQuestions})
-            </span>
+                {/* Overall Question Counter */}
+                <span className="text-slate-400 text-xs font-medium">
+                  (Overall: #{currentIndex + 1} of {totalQuestions})
+                </span>
+              </>
+            )}
 
             {question.difficulty && (
               <span
@@ -161,7 +170,7 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
           </div>
 
           <span className="text-slate-600 text-xs md:text-sm font-semibold bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200">
-            {question.points} {question.points === 1 ? 'Mark' : 'Marks'}
+            {Number(question.points.toFixed(2))} {Number(question.points.toFixed(2)) === 1 ? 'Mark' : 'Marks'}
           </span>
         </div>
 

@@ -1,9 +1,12 @@
 import { db } from './firebase';
-import { collection, getDocs, writeBatch, doc } from 'firebase/firestore';
+import { collection, writeBatch, doc, getDocs } from 'firebase/firestore';
 import { english60Questions } from '../englishQuestions';
+import { HIDE_JAMB_CONTENT, isJambSubject } from './jambArchive';
+import { recruitmentQuestions } from './recruitmentQuestions';
+import { defaultCandidates } from './defaultCandidates';
 
 const SUBJECTS = ['EXCEL', 'MICROSOFT WORD', 'POWERPOINT', 'ACCESS', 'MATHEMATICS', 'PHYSICS', 'CHEMISTRY', 'BIOLOGY', 'ECONOMICS', 'GOVERNMENT'];
-const Q_PER_SUBJECT = 50;
+const Q_PER_SUBJECT = HIDE_JAMB_CONTENT ? 150 : 50;
 
 function generateQuestionsForSubject(subject: string) {
   const questions = [];
@@ -73,31 +76,146 @@ function generateQuestionsForSubject(subject: string) {
   return questions;
 }
 
+export async function syncRecruitmentExamDB() {
+  try {
+    const qCollRef = collection(db, 'questions');
+    const existingQSnap = await getDocs(qCollRef);
+    const existingQTexts = new Set<string>();
+    existingQSnap.forEach((d) => {
+      const data = d.data();
+      const txt = String(data.question_text || data.text || '').trim().toLowerCase();
+      if (txt) existingQTexts.add(txt);
+    });
+
+    const toInsert = recruitmentQuestions.filter(
+      (q) => !existingQTexts.has(q.text.trim().toLowerCase()),
+    );
+
+    const batches = [];
+    let currentBatch = writeBatch(db);
+    let opCount = 0;
+
+    for (const q of toInsert) {
+      const newDocRef = doc(qCollRef);
+      currentBatch.set(newDocRef, {
+        subject: q.subject || 'Recruitment Aptitude',
+        question_type: q.type || 'mcq',
+        question_text: q.text,
+        options: q.options || [],
+        correct_answer: q.correctAnswer,
+        points: 1,
+        difficulty: q.difficulty || 'Middle Class',
+        created_at: new Date().toISOString(),
+      });
+      opCount++;
+      if (opCount === 400) {
+        batches.push(currentBatch);
+        currentBatch = writeBatch(db);
+        opCount = 0;
+      }
+    }
+
+    // Also clean up any misplaced question-text rows from candidates & ensure all registered candidates exist
+    const cCollRef = collection(db, 'candidates');
+    const existingCSnap = await getDocs(cCollRef);
+    const existingCIds = new Set<string>();
+    let cleanedMisplaced = 0;
+
+    existingCSnap.forEach((d) => {
+      const cid = String(d.data().candidate_id || '').trim();
+      const looksLikeQuestionRow =
+        cid.length > 25 ||
+        cid.includes('?') ||
+        /^[A-D]\.\s+/.test(cid) ||
+        cid.startsWith('Correct answers appear');
+      if (looksLikeQuestionRow) {
+        currentBatch.delete(d.ref);
+        cleanedMisplaced++;
+        opCount++;
+        if (opCount === 400) {
+          batches.push(currentBatch);
+          currentBatch = writeBatch(db);
+          opCount = 0;
+        }
+      } else if (cid) {
+        existingCIds.add(cid);
+      }
+    });
+
+    let addedCandidates = 0;
+    for (const cand of defaultCandidates) {
+      if (!existingCIds.has(cand.id)) {
+        const newCandRef = doc(cCollRef);
+        currentBatch.set(newCandRef, {
+          candidate_id: cand.id,
+          first_name: cand.firstName,
+          last_name: cand.lastName,
+          password: cand.id,
+          created_at: new Date().toISOString(),
+        });
+        addedCandidates++;
+        opCount++;
+        if (opCount === 400) {
+          batches.push(currentBatch);
+          currentBatch = writeBatch(db);
+          opCount = 0;
+        }
+      }
+    }
+
+    if (opCount > 0) {
+      batches.push(currentBatch);
+    }
+
+    for (const b of batches) {
+      await b.commit();
+    }
+
+    return {
+      success: true,
+      message: `Synced ${toInsert.length} recruitment questions (${recruitmentQuestions.length} total active), cleaned ${cleanedMisplaced} misplaced rows from Students, and ensured ${defaultCandidates.length} registered phone-number candidates (${addedCandidates} added).`,
+    };
+  } catch (error: any) {
+    console.error('Error syncing recruitment exam DB:', error);
+    return { success: false, message: error.message || 'Failed to sync recruitment database.' };
+  }
+}
+
 export async function seedQuestionsDB() {
   try {
     const collRef = collection(db, 'questions');
     let allQuestions: any[] = [];
 
-    // Add all 60 curated English questions
-    english60Questions.forEach(q => {
-      allQuestions.push({
-        subject: 'English Language',
-        question_type: q.type || 'mcq',
-        question_text: q.text,
-        options: q.options || [],
-        correct_answer: q.correctAnswer,
-        points: q.points || 1,
-        difficulty: q.difficulty || 'Middle Class',
-        section: q.section,
-        topic: q.topic,
-        created_at: new Date().toISOString()
+    if (!HIDE_JAMB_CONTENT) {
+      const { jambStemQuestions } = await import('./jambStemQuestions');
+      const { jambSocialQuestions } = await import('./jambSocialQuestions');
+      const { jambArtsQuestions } = await import('./jambArtsQuestions');
+      const realJambPool = [
+        ...english60Questions,
+        ...jambStemQuestions,
+        ...jambSocialQuestions,
+        ...jambArtsQuestions,
+      ];
+      realJambPool.forEach(q => {
+        allQuestions.push({
+          subject: q.subject,
+          question_type: q.type || 'mcq',
+          question_text: q.text,
+          options: q.options || [],
+          correct_answer: q.correctAnswer,
+          points: q.points || 1,
+          difficulty: q.difficulty || 'Middle Class',
+          section: q.section || null,
+          topic: q.topic || q.subject,
+          created_at: new Date().toISOString()
+        });
       });
-    });
-
-    // Add subjects
-    SUBJECTS.forEach(sub => {
-      allQuestions = allQuestions.concat(generateQuestionsForSubject(sub));
-    });
+    } else {
+      // Add course subjects (excluding JAMB subjects while hidden)
+      SUBJECTS.filter(sub => !isJambSubject(sub)).forEach(sub => {
+        allQuestions = allQuestions.concat(generateQuestionsForSubject(sub));
+      });
+    }
 
     const batches = [];
     let currentBatch = writeBatch(db);
@@ -124,7 +242,9 @@ export async function seedQuestionsDB() {
 
     return { 
       success: true, 
-      message: `Successfully seeded ${allQuestions.length} questions (including 60 English Questions with Novel, Lexis & Structure, and Oral English sections).` 
+      message: HIDE_JAMB_CONTENT
+        ? `Successfully seeded ${allQuestions.length} course questions (EXCEL, MICROSOFT WORD, POWERPOINT, ACCESS).`
+        : `Successfully seeded ${allQuestions.length} real JAMB UTME questions across all 15 subjects.` 
     };
 
   } catch (error: any) {

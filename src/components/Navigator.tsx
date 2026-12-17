@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Question, AnswerStatus } from '../types';
 import { List, CheckCircle2, Circle, AlertCircle, FileText, BookOpen } from 'lucide-react';
+import { HIDE_JAMB_CONTENT } from '../lib/jambArchive';
 
 interface NavigatorProps {
   questions: Question[];
@@ -32,6 +33,7 @@ export const Navigator: React.FC<NavigatorProps> = ({
 
   // Derive unique subjects from questions if not provided
   const subjectsList = React.useMemo(() => {
+    if (HIDE_JAMB_CONTENT) return [];
     if (selectedSubjects && selectedSubjects.length > 0) return selectedSubjects;
     const set = new Set<string>();
     questions.forEach(q => {

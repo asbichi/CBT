@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { collection, addDoc } from 'firebase/firestore';
+import { HIDE_JAMB_CONTENT } from '../lib/jambArchive';
 
 interface ExamResultRecord {
   id?: string;
@@ -375,16 +376,18 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({
   const handleSeedSimulatedResults = async () => {
     setIsSeedingDemo(true);
     try {
-      const subjectsPool = [
-        'English Language, Mathematics, Physics, Chemistry',
-        'English Language, Biology, Chemistry, Physics',
-        'English Language, Economics, Government, Mathematics',
-        'English Language, Commerce, Accounting, Economics',
-        'EXCEL',
-        'MICROSOFT WORD',
-        'POWERPOINT',
-        'ACCESS',
-      ];
+      const subjectsPool = HIDE_JAMB_CONTENT
+        ? ['EXCEL', 'MICROSOFT WORD', 'POWERPOINT', 'ACCESS']
+        : [
+            'English Language, Mathematics, Physics, Chemistry',
+            'English Language, Biology, Chemistry, Physics',
+            'English Language, Economics, Government, Mathematics',
+            'English Language, Commerce, Accounting, Economics',
+            'EXCEL',
+            'MICROSOFT WORD',
+            'POWERPOINT',
+            'ACCESS',
+          ];
 
       const firstNames = ['Aisha', 'Chinedu', 'Oluwaseun', 'Ibrahim', 'Fatima', 'Emeka', 'Blessing', 'Zainab', 'Abubakar', 'Ngozi', 'Yusuf', 'Kehinde', 'Amara', 'Bello', 'Tariq', 'Grace', 'Musa', 'David', 'Halima', 'Tunde'];
       const lastNames = ['Bello', 'Okonkwo', 'Adeyemi', 'Suleiman', 'Mohammed', 'Eze', 'Danladi', 'Balogun', 'Garba', 'Okafor', 'Ibrahim', 'Lawal', 'Kalu', 'Yakubu', 'Mustapha', 'Nwosu'];
@@ -392,7 +395,9 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({
       const sampleBatch = Array.from({ length: 32 }).map((_, i) => {
         const fName = firstNames[i % firstNames.length];
         const lName = lastNames[(i * 3) % lastNames.length];
-        const regNo = `JAMB-2026-${(1001 + i).toString().padStart(4, '0')}`;
+        const regNo = HIDE_JAMB_CONTENT
+          ? `DITM-2026-${(1001 + i).toString().padStart(4, '0')}`
+          : `JAMB-2026-${(1001 + i).toString().padStart(4, '0')}`;
         const sub = subjectsPool[i % subjectsPool.length];
         
         // Realistic distribution with mean ~65, std dev ~15
@@ -402,16 +407,18 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({
         
         // Duration: between 25 mins (1500s) and 115 mins (6900s)
         const durationSec = Math.round(1800 + ((100 - percentage) * 45) + (Math.random() * 1200));
-        const totalPoints = 180;
+        const totalPoints = HIDE_JAMB_CONTENT ? 100 : 180;
         const score = Math.round((percentage / 100) * totalPoints);
-        const correctCount = score;
-        const incorrectCount = Math.round((totalPoints - score) * 0.85);
-        const unansweredCount = totalPoints - correctCount - incorrectCount;
+        const correctCount = HIDE_JAMB_CONTENT ? Math.round((percentage / 100) * 100) : score;
+        const incorrectCount = HIDE_JAMB_CONTENT
+          ? Math.round((100 - correctCount) * 0.85)
+          : Math.round((totalPoints - score) * 0.85);
+        const unansweredCount = (HIDE_JAMB_CONTENT ? 100 : totalPoints) - correctCount - incorrectCount;
 
         return {
           candidate_id: regNo,
           candidate_name: `${fName} ${lName}`,
-          exam_title: 'JAMB UTME CBT Assessment',
+          exam_title: HIDE_JAMB_CONTENT ? 'DITM CBT Assessment' : 'JAMB UTME CBT Assessment',
           subject: sub,
           score,
           total_points: totalPoints,
