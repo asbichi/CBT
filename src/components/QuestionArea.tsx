@@ -178,6 +178,23 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
         <div className="text-lg md:text-xl font-medium text-slate-900 leading-relaxed font-sans whitespace-pre-line">
           {question.text}
         </div>
+
+        {/* Floating / Quick Calculator Access Bar */}
+        <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <span className="text-xs text-slate-500 font-medium">
+            Need to compute values or check calculations?
+          </span>
+          <button
+            type="button"
+            onClick={() => (window as any).__OPEN_CALCULATOR__?.()}
+            className="px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+          >
+            <svg className="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
+            <span>Open Calculator</span>
+          </button>
+        </div>
       </div>
 
       {/* Answer Area */}
