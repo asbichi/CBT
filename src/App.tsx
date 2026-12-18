@@ -1453,7 +1453,7 @@ export default function App() {
       <div className="flex flex-1 overflow-hidden relative">
         {/* Main Question Area */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center justify-start">
-          <div className="w-full max-w-4xl mb-6">
+          <div className={`w-full ${/\b(math|maths|mathematics|further math|numerical|arithmetic|quantitative)\b/i.test(currentQuestion.subject || currentSubject || '') ? 'max-w-7xl' : 'max-w-4xl'} mb-6 transition-all duration-200`}>
             <div className="flex justify-between items-end mb-2">
               <span className="text-sm font-semibold text-slate-600 uppercase tracking-wider">
                 Overall Exam Progress
