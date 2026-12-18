@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   BarChart2,
   TrendingUp,
+  Trash2,
+  RefreshCw,
 } from "lucide-react";
 import { db } from "../lib/firebase";
 import {
@@ -61,6 +63,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [questionsSearchTerm, setQuestionsSearchTerm] = useState("");
   const [securitySearchTerm, setSecuritySearchTerm] = useState("");
+  const [candidatesList, setCandidatesList] = useState<any[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [candidatesSearchTerm, setCandidatesSearchTerm] = useState("");
+  const [confirmDialog, setConfirmDialog] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void> | void;
+  } | null>(null);
 
   const showMessage = (type: "success" | "error", text: string) => {
     setMessage({ type, text });
@@ -133,6 +144,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         );
       }
       setStudent({ id: "", firstName: "", lastName: "" });
+      fetchCandidates();
     } catch (err: any) {
       showMessage("error", err.message);
     }
@@ -429,6 +441,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       setImportStatus("complete");
 
       if (successCount > 0) {
+        fetchCandidates();
         showMessage(
           "success",
           `Successfully processed ${successCount} student(s).${errorCount > 0 ? ` Failed on ${errorCount} records.` : ""}`,
@@ -1146,6 +1159,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
       }
 
       setImportStatus("complete");
+      fetchCandidates();
       showMessage(
         "success",
         `Successfully populated all ${defaultCandidates.length} candidates into the database!`,
@@ -1161,25 +1175,71 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
-  const handleClearAllCandidates = async () => {
-    if (!window.confirm("Are you sure you want to remove ALL student records, sessions, and results? This action cannot be undone.")) {
-      return;
+  const clearLocalExamCaches = (candidateIdFilter?: string) => {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        if (candidateIdFilter) {
+          const safeId = candidateIdFilter.replace(/[^a-zA-Z0-9_-]/g, "_");
+          if (
+            key === `exam_cache_${candidateIdFilter}` ||
+            key === `pending_submission_${candidateIdFilter}` ||
+            key === `exam_session_${candidateIdFilter}` ||
+            key === `exam_cache_${safeId}` ||
+            key === `pending_submission_${safeId}` ||
+            key === `exam_session_${safeId}`
+          ) {
+            keysToRemove.push(key);
+          }
+        } else if (
+          key.startsWith("exam_cache_") ||
+          key.startsWith("pending_submission_") ||
+          key.startsWith("exam_session_")
+        ) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch (lsErr) {
+      console.error("Local storage cleanup error:", lsErr);
     }
+  };
+
+  const executeClearAllCandidates = async () => {
     try {
       setIsClearingCandidates(true);
       showMessage("success", "Removing all student records...");
 
-      const candidatesSnapshot = await getDocs(collection(db, "candidates"));
-      const deletePromises = candidatesSnapshot.docs.map(d => deleteDoc(d.ref));
+      const [candidatesSnapshot, sessionsSnapshot, resultsSnapshot] = await Promise.all([
+        getDocs(collection(db, "candidates")),
+        getDocs(collection(db, "exam_sessions")),
+        getDocs(collection(db, "exam_results")),
+      ]);
+      const docsToDelete = [
+        ...candidatesSnapshot.docs,
+        ...sessionsSnapshot.docs,
+        ...resultsSnapshot.docs,
+      ];
+      for (let i = 0; i < docsToDelete.length; i += 400) {
+        const batch = writeBatch(db);
+        docsToDelete.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
 
-      const sessionsSnapshot = await getDocs(collection(db, "exam_sessions"));
-      sessionsSnapshot.docs.forEach(d => deletePromises.push(deleteDoc(d.ref)));
+      await setDoc(
+        doc(db, "settings", "exam_control"),
+        {
+          sessionsClearedAt: Date.now(),
+          updated_at: new Date().toISOString(),
+        },
+        { merge: true },
+      );
 
-      const resultsSnapshot = await getDocs(collection(db, "exam_results"));
-      resultsSnapshot.docs.forEach(d => deletePromises.push(deleteDoc(d.ref)));
-
-      await Promise.all(deletePromises);
-
+      clearLocalExamCaches();
+      setResults([]);
+      setCandidatesList([]);
       showMessage("success", "Successfully removed all student records. You can now provide or upload a new record list.");
     } catch (err: any) {
       showMessage("error", `Failed to clear student records: ${err.message || err}`);
@@ -1188,18 +1248,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
+  const handleClearAllCandidates = () => {
+    setConfirmDialog({
+      title: "Remove All Student Records",
+      message:
+        "Are you sure you want to remove ALL student records, active sessions, and exam results? This action cannot be undone.",
+      confirmLabel: "Remove All Students",
+      onConfirm: executeClearAllCandidates,
+    });
+  };
+
   const [isClearingResults, setIsClearingResults] = useState(false);
 
-  const handleClearDoneExams = async () => {
-    if (
-      !window.confirm(
-        "Are you sure you want to clear ALL done examination results and active sessions? Workers will be able to take the examination fresh.",
-      )
-    ) {
-      return;
-    }
+  const executeClearDoneExams = async () => {
     setIsClearingResults(true);
     try {
+      showMessage("success", "Clearing completed exam records and sessions...");
       const [resultsSnap, sessionsSnap] = await Promise.all([
         getDocs(collection(db, "exam_results")),
         getDocs(collection(db, "exam_sessions")),
@@ -1210,29 +1274,99 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         docsToDelete.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
+
+      // Stamp sessionsClearedAt so any candidate device holding stale offline caches discards them on login
+      await setDoc(
+        doc(db, "settings", "exam_control"),
+        {
+          sessionsClearedAt: Date.now(),
+          updated_at: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+
+      clearLocalExamCaches();
       setResults([]);
+      await fetchResults();
       showMessage(
         "success",
-        `Cleared ${resultsSnap.size} completed exam record(s) and ${sessionsSnap.size} session(s).`,
+        `Successfully cleared ${resultsSnap.size} completed exam record(s) and ${sessionsSnap.size} session(s). Candidates can now retake the exam.`,
       );
     } catch (err: any) {
+      console.error("Clear done exams error:", err);
       showMessage("error", `Failed to clear done exam records: ${err.message || err}`);
     } finally {
       setIsClearingResults(false);
     }
   };
 
+  const handleClearDoneExams = () => {
+    setConfirmDialog({
+      title: "Clear All Done Examinations",
+      message:
+        "Are you sure you want to clear ALL completed examination results and active sessions? Candidates will be able to take the examination fresh.",
+      confirmLabel: "Clear Done Exams",
+      onConfirm: executeClearDoneExams,
+    });
+  };
+
+  const handleClearSingleResult = (result: any) => {
+    const candidateId = String(result.candidate_id || "").trim();
+    const candidateName = result.candidate_name || candidateId || "this candidate";
+    setConfirmDialog({
+      title: "Clear Candidate Exam Record",
+      message: `Clear completed exam and active session for ${candidateName} (${candidateId}) so they can take the examination again?`,
+      confirmLabel: "Clear Candidate Exam",
+      onConfirm: async () => {
+        setIsClearingResults(true);
+        try {
+          const batch = writeBatch(db);
+          batch.delete(doc(db, "exam_results", result.id));
+          if (candidateId) {
+            const safeDocId = candidateId.replace(/[^a-zA-Z0-9_-]/g, "_");
+            batch.delete(doc(db, "exam_sessions", safeDocId));
+            if (safeDocId !== candidateId) {
+              batch.delete(doc(db, "exam_sessions", candidateId));
+            }
+            const extraResults = await getDocs(
+              query(collection(db, "exam_results"), where("candidate_id", "==", candidateId)),
+            );
+            extraResults.docs.forEach((d) => batch.delete(d.ref));
+            clearLocalExamCaches(candidateId);
+          }
+          await batch.commit();
+          setResults((prev) =>
+            prev.filter((r) => r.id !== result.id && (!candidateId || r.candidate_id !== candidateId)),
+          );
+          showMessage(
+            "success",
+            `Cleared exam record for ${candidateName}. They can now take the exam fresh.`,
+          );
+        } catch (err: any) {
+          showMessage("error", `Failed to clear candidate exam: ${err.message || err}`);
+        } finally {
+          setIsClearingResults(false);
+        }
+      },
+    });
+  };
+
   const fetchResults = async () => {
     setLoadingResults(true);
     try {
-      const resultsQuery = query(
-        collection(db, "exam_results"),
-        orderBy("created_at", "desc"),
-      );
-      const snapshot = await getDocs(resultsQuery);
+      let snapshot;
+      try {
+        const resultsQuery = query(
+          collection(db, "exam_results"),
+          orderBy("created_at", "desc"),
+        );
+        snapshot = await getDocs(resultsQuery);
+      } catch {
+        snapshot = await getDocs(collection(db, "exam_results"));
+      }
       const resultsData: any[] = [];
-      snapshot.forEach((doc) => {
-        resultsData.push({ id: doc.id, ...doc.data() });
+      snapshot.forEach((d) => {
+        resultsData.push({ id: d.id, ...d.data() });
       });
       setResults(resultsData);
     } catch (error) {
@@ -1243,7 +1377,91 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
     }
   };
 
+  const isGenuineCandidateRecord = (c: any) => {
+    const id = String(c.candidate_id || "").trim();
+    const last = String(c.last_name || "").trim();
+    if (!id || id.length > 32) return false;
+    if (last === "Student") return false;
+    if (/\s|[?=₦]/.test(id)) return false;
+    if (id.endsWith(".")) return false;
+    return true;
+  };
+
+  const fetchCandidates = async () => {
+    setLoadingCandidates(true);
+    try {
+      const snapshot = await getDocs(collection(db, "candidates"));
+      const rows: any[] = [];
+      snapshot.forEach((d) => {
+        rows.push({ id: d.id, ...d.data() });
+      });
+      rows.sort((a, b) =>
+        String(a.candidate_id || "").localeCompare(String(b.candidate_id || "")),
+      );
+      setCandidatesList(rows);
+    } catch (error) {
+      console.error("Error fetching candidates:", error);
+      showMessage("error", "Failed to load registered candidates.");
+    } finally {
+      setLoadingCandidates(false);
+    }
+  };
+
+  const handleDeleteSingleCandidate = (candidate: any) => {
+    const cid = String(candidate.candidate_id || "").trim();
+    const fullName =
+      `${candidate.first_name || ""} ${candidate.last_name || ""}`.trim() || cid;
+    setConfirmDialog({
+      title: "Remove Registered Candidate",
+      message: `Remove candidate ${fullName} (${cid}) from the database?`,
+      confirmLabel: "Remove Candidate",
+      onConfirm: async () => {
+        try {
+          await deleteDoc(doc(db, "candidates", candidate.id));
+          setCandidatesList((prev) => prev.filter((item) => item.id !== candidate.id));
+          showMessage("success", `Removed candidate ${fullName} (${cid}).`);
+        } catch (err: any) {
+          showMessage("error", `Failed to remove candidate: ${err.message || err}`);
+        }
+      },
+    });
+  };
+
+  const handleCleanMisplacedCandidates = (misplacedCount: number) => {
+    setConfirmDialog({
+      title: "Clean Misplaced Question Rows",
+      message: `Remove ${misplacedCount} misplaced question/option text rows from the Students table while keeping all genuine registered candidates intact?`,
+      confirmLabel: "Clean Misplaced Rows",
+      onConfirm: async () => {
+        setIsClearingCandidates(true);
+        try {
+          const snapshot = await getDocs(collection(db, "candidates"));
+          const toDelete = snapshot.docs.filter(
+            (d) => !isGenuineCandidateRecord(d.data()),
+          );
+          for (let i = 0; i < toDelete.length; i += 400) {
+            const batch = writeBatch(db);
+            toDelete.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+            await batch.commit();
+          }
+          await fetchCandidates();
+          showMessage(
+            "success",
+            `Cleaned ${toDelete.length} misplaced non-candidate row(s). All genuine candidates were preserved.`,
+          );
+        } catch (err: any) {
+          showMessage("error", `Cleanup failed: ${err.message || err}`);
+        } finally {
+          setIsClearingCandidates(false);
+        }
+      },
+    });
+  };
+
   useEffect(() => {
+    if (activeTab === "students") {
+      fetchCandidates();
+    }
     if (activeTab === "results" || activeTab === "security" || activeTab === "analytics") {
       fetchResults();
     }
@@ -1965,6 +2183,138 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                     </div>
                   </div>
                 </div>
+
+                {/* Registered Candidates Directory */}
+                <div className="border-t border-slate-200 pt-8 mt-8 space-y-4">
+                  {(() => {
+                    const genuineCandidates = candidatesList.filter(isGenuineCandidateRecord);
+                    const misplacedCount = candidatesList.length - genuineCandidates.length;
+                    const searchLower = candidatesSearchTerm.trim().toLowerCase();
+                    const filteredCandidates = genuineCandidates.filter((c) => {
+                      if (!searchLower) return true;
+                      const idStr = String(c.candidate_id || "").toLowerCase();
+                      const firstStr = String(c.first_name || "").toLowerCase();
+                      const lastStr = String(c.last_name || "").toLowerCase();
+                      return (
+                        idStr.includes(searchLower) ||
+                        firstStr.includes(searchLower) ||
+                        lastStr.includes(searchLower) ||
+                        `${firstStr} ${lastStr}`.includes(searchLower)
+                      );
+                    });
+
+                    return (
+                      <>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div>
+                            <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                              Registered Candidates
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                                {genuineCandidates.length}
+                              </span>
+                            </h3>
+                            <p className="text-sm text-slate-500">
+                              View, search, and manage all candidates currently registered for the examination.
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="text"
+                              placeholder="Search Reg / Phone or Name..."
+                              value={candidatesSearchTerm}
+                              onChange={(e) => setCandidatesSearchTerm(e.target.value)}
+                              className="border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 w-64"
+                            />
+                            <button
+                              type="button"
+                              onClick={fetchCandidates}
+                              disabled={loadingCandidates}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+                            >
+                              <RefreshCw className={`w-4 h-4 ${loadingCandidates ? "animate-spin" : ""}`} />
+                              Refresh
+                            </button>
+                            {misplacedCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleCleanMisplacedCandidates(misplacedCount)}
+                                disabled={isClearingCandidates}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50"
+                              >
+                                <ShieldAlert className="w-4 h-4" />
+                                Clean {misplacedCount} Misplaced Rows
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {loadingCandidates ? (
+                          <div className="py-8 text-center text-slate-500 text-sm">
+                            Loading registered candidates...
+                          </div>
+                        ) : filteredCandidates.length === 0 ? (
+                          <div className="py-8 text-center text-slate-500 text-sm border border-dashed border-slate-200 rounded-xl">
+                            {genuineCandidates.length === 0
+                              ? "No registered candidates found in database. Use the quick seed or bulk upload above."
+                              : "No registered candidates match your search."}
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto border border-slate-200 rounded-xl max-h-[420px] overflow-y-auto">
+                            <table className="w-full text-left border-collapse">
+                              <thead className="bg-slate-50 sticky top-0 z-10 border-b border-slate-200">
+                                <tr>
+                                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500 w-14">
+                                    #
+                                  </th>
+                                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Reg / Phone No
+                                  </th>
+                                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    First Name
+                                  </th>
+                                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                    Last Name
+                                  </th>
+                                  <th className="py-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500 text-right">
+                                    Action
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 bg-white">
+                                {filteredCandidates.map((cand, idx) => (
+                                  <tr key={cand.id} className="hover:bg-slate-50">
+                                    <td className="py-2.5 px-4 text-xs font-mono text-slate-400">
+                                      {idx + 1}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-sm font-mono font-medium text-slate-800">
+                                      {cand.candidate_id}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-sm text-slate-700">
+                                      {cand.first_name || "—"}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-sm text-slate-700">
+                                      {cand.last_name || "—"}
+                                    </td>
+                                    <td className="py-2.5 px-4 text-right">
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteSingleCandidate(cand)}
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        Remove
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
               </div>
             )}
 
@@ -2590,6 +2940,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                           <th className="py-3 px-4 text-sm font-semibold text-slate-600">
                             Percentage
                           </th>
+                          <th className="py-3 px-4 text-sm font-semibold text-slate-600 text-right">
+                            Actions
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2603,7 +2956,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                         }).length === 0 ? (
                           <tr>
                             <td
-                              colSpan={4}
+                              colSpan={5}
                               className="py-8 text-center text-slate-500"
                             >
                               No matching results found.
@@ -2639,6 +2992,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                                 </td>
                                 <td className="py-3 px-4 text-sm text-slate-600">
                                   {result.percentage}%
+                                </td>
+                                <td className="py-3 px-4 text-sm text-right">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleClearSingleResult(result)}
+                                    disabled={isClearingResults}
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    Clear
+                                  </button>
                                 </td>
                               </tr>
                             ))
@@ -2791,6 +3155,46 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
           </div>
         </div>
       </div>
+
+      {confirmDialog && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">
+                  {confirmDialog.title}
+                </h3>
+                <p className="text-sm text-slate-600 mt-1">
+                  {confirmDialog.message}
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDialog(null)}
+                className="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const action = confirmDialog.onConfirm;
+                  setConfirmDialog(null);
+                  await action();
+                }}
+                className="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+              >
+                {confirmDialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

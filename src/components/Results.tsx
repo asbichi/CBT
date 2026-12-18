@@ -1,5 +1,5 @@
-import React from 'react';
-import { CandidateResult, CandidateInfo, Question } from '../types';
+import React, { useState, useMemo } from 'react';
+import { CandidateResult, CandidateInfo, Question, CandidateAnswers } from '../types';
 import { 
   CheckCircle, 
   Download, 
@@ -21,9 +21,11 @@ interface ResultsProps {
   result: CandidateResult;
   candidate: CandidateInfo;
   questions?: Question[];
+  answers?: CandidateAnswers;
 }
 
-export const Results: React.FC<ResultsProps> = ({ result, candidate, questions = [] }) => {
+export const Results: React.FC<ResultsProps> = ({ result, candidate, questions = [], answers = {} }) => {
+  const [filterReview, setFilterReview] = React.useState<'all' | 'correct' | 'incorrect' | 'unanswered'>('all');
   
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -489,6 +491,158 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                 </div>
                             </div>
                         ))}
+                    </div>
+                </div>
+            )}
+
+            {/* Question & Answer Review Preview */}
+            {questions.length > 0 && (
+                <div className="space-y-6 pt-6 border-t border-slate-200">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-2">
+                            <BookOpen className="w-5 h-5 text-blue-600" />
+                            <h3 className="text-lg font-bold text-slate-800">Question &amp; Answer Review Preview</h3>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                                type="button"
+                                onClick={() => setFilterReview('all')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            >
+                                All ({questions.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFilterReview('correct')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'correct' ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            >
+                                Correct ({result.correctCount})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFilterReview('incorrect')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'incorrect' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            >
+                                Incorrect ({result.incorrectCount})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setFilterReview('unanswered')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                            >
+                                Skipped ({result.unansweredCount})
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                        {questions
+                            .filter((q) => {
+                                const isCorrect = result.mcqBreakdown[q.id] === true;
+                                const studentAns = answers ? answers[q.id] : undefined;
+                                const hasAns = Array.isArray(studentAns) ? studentAns.length > 0 : Boolean(studentAns && String(studentAns).trim());
+                                if (filterReview === 'correct') return isCorrect;
+                                if (filterReview === 'incorrect') return hasAns && !isCorrect;
+                                if (filterReview === 'unanswered') return !hasAns;
+                                return true;
+                            })
+                            .map((q, idx) => {
+                                const isCorrect = result.mcqBreakdown[q.id] === true;
+                                const studentAns = answers ? answers[q.id] : undefined;
+                                const hasAns = Array.isArray(studentAns) ? studentAns.length > 0 : Boolean(studentAns && String(studentAns).trim());
+
+                                return (
+                                    <div key={q.id || idx} className={`p-5 rounded-2xl border transition-all ${isCorrect ? 'border-green-200 bg-green-50/20' : hasAns ? 'border-red-200 bg-red-50/20' : 'border-amber-200 bg-amber-50/20'}`}>
+                                        <div className="flex items-start justify-between gap-4 mb-3">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
+                                                    Q{questions.indexOf(q) + 1}
+                                                </span>
+                                                {q.subject && (
+                                                    <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-blue-50 text-blue-700">
+                                                        {q.subject}
+                                                    </span>
+                                                )}
+                                                <span className="text-xs text-slate-500 font-medium">({q.points} pt{q.points > 1 ? 's' : ''})</span>
+                                            </div>
+                                            <div>
+                                                {isCorrect ? (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-3 py-1 rounded-full">
+                                                        <CheckCircle2 className="w-3.5 h-3.5" /> Correct (+{q.points} pts)
+                                                    </span>
+                                                ) : hasAns ? (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-100 px-3 py-1 rounded-full">
+                                                        <XCircle className="w-3.5 h-3.5" /> Incorrect
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+                                                        <AlertCircle className="w-3.5 h-3.5" /> Unanswered / Skipped
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <p className="text-slate-900 font-medium text-sm leading-relaxed mb-4">
+                                            {q.text}
+                                        </p>
+
+                                        {q.options && q.options.length > 0 ? (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                                                {q.options.map((opt, oIdx) => {
+                                                    const optLetter = String.fromCharCode(65 + oIdx);
+                                                    const isOptSelected = Array.isArray(studentAns)
+                                                        ? studentAns.includes(opt) || studentAns.includes(optLetter) || studentAns.some(a => a.toLowerCase().startsWith(optLetter.toLowerCase() + '.'))
+                                                        : studentAns === opt || studentAns === optLetter || (typeof studentAns === 'string' && studentAns.toLowerCase().startsWith(optLetter.toLowerCase() + '.'));
+                                                    const isOptCorrect = Array.isArray(q.correctAnswer)
+                                                        ? q.correctAnswer.includes(opt) || q.correctAnswer.includes(optLetter) || q.correctAnswer.some(a => a.toLowerCase().startsWith(optLetter.toLowerCase() + '.'))
+                                                        : q.correctAnswer === opt || q.correctAnswer === optLetter || (typeof q.correctAnswer === 'string' && q.correctAnswer.toLowerCase().startsWith(optLetter.toLowerCase() + '.'));
+
+                                                    let badgeClass = "border-slate-200 bg-white text-slate-700";
+                                                    if (isOptCorrect) {
+                                                        badgeClass = "border-green-500 bg-green-50 text-green-900 font-semibold ring-1 ring-green-500";
+                                                    } else if (isOptSelected && !isOptCorrect) {
+                                                        badgeClass = "border-red-400 bg-red-50 text-red-900 font-semibold";
+                                                    }
+
+                                                    return (
+                                                        <div key={oIdx} className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${badgeClass}`}>
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center shrink-0 text-[10px]">
+                                                                    {optLetter}
+                                                                </span>
+                                                                <span>{opt}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1 shrink-0">
+                                                                {isOptSelected && (
+                                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white">
+                                                                        Your Answer
+                                                                    </span>
+                                                                )}
+                                                                {isOptCorrect && (
+                                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-600 text-white">
+                                                                        Correct
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-2 text-xs mb-3">
+                                                <div className="p-3 bg-white rounded-xl border border-slate-200">
+                                                    <span className="font-semibold text-slate-500 block mb-1">Your Answer:</span>
+                                                    <span className="font-mono text-slate-800">{hasAns ? String(studentAns) : <span className="text-slate-400 italic">No answer provided</span>}</span>
+                                                </div>
+                                                <div className="p-3 bg-green-50 rounded-xl border border-green-200">
+                                                    <span className="font-semibold text-green-700 block mb-1">Correct Answer:</span>
+                                                    <span className="font-mono text-green-900 font-semibold">{String(q.correctAnswer || "N/A")}</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
                     </div>
                 </div>
             )}

@@ -21,7 +21,6 @@ import { CalculatorModal } from "./components/CalculatorModal";
 import { useTimer } from "./hooks/useTimer";
 import { useSecurity } from "./hooks/useSecurity";
 import { mockQuestions, CANDIDATE_INFO, EXAM_DURATION_SECONDS } from "./data";
-import { defaultCandidates } from "./lib/defaultCandidates";
 import { recruitmentQuestions } from "./lib/recruitmentQuestions";
 import {
   HIDE_JAMB_CONTENT,
@@ -188,6 +187,7 @@ export default function App() {
   const sessionSyncTimerRef = useRef<number | null>(null);
   const lastCloudSyncRef = useRef<number>(0);
   const latestSessionPayloadRef = useRef<Record<string, any> | null>(null);
+  const sessionsClearedAtRef = useRef<number>(0);
   const latestFinalSubmitRef = useRef<(isAutoSubmit?: boolean) => Promise<void>>(async () => {});
 
   const { securityStats, warnings, requestFullscreen, dismissWarning, clearWarnings } =
@@ -366,7 +366,10 @@ export default function App() {
   const handleStudentLogin = async (regNo: string): Promise<{ success: boolean; error?: string }> => {
     try {
       const examControlDoc = await getDoc(doc(db, "settings", "exam_control")).catch(() => null);
-      if (examControlDoc && examControlDoc.exists() && examControlDoc.data()?.isFrozen === true) {
+      const examControlData = examControlDoc && examControlDoc.exists() ? examControlDoc.data() : null;
+      const sessionsClearedAt = Number(examControlData?.sessionsClearedAt || 0);
+      sessionsClearedAtRef.current = sessionsClearedAt;
+      if (examControlData?.isFrozen === true) {
         return {
           success: false,
           error: "This examination is currently frozen by the administrator. Please wait for further instructions.",
@@ -383,6 +386,8 @@ export default function App() {
         new Set(
           [
             rawInput,
+            rawInput.toUpperCase(),
+            rawInput.toLowerCase(),
             rawInput.startsWith("+234") && rawInput.length === 14
               ? `0${rawInput.slice(4)}`
               : null,
@@ -395,11 +400,6 @@ export default function App() {
       );
 
       let cleanRegNo = candidateIdVariants[0];
-
-      // Check fast built-in defaultCandidates match first to avoid unnecessary collection scans under peak traffic
-      const matchedDefault = defaultCandidates.find((c) =>
-        candidateIdVariants.some((v) => v.toLowerCase() === c.id.toLowerCase()),
-      );
 
       // Query candidate registration record by indexed candidate_id (avoid full-collection scan when already matched)
       const qC = query(
@@ -428,14 +428,8 @@ export default function App() {
 
       if (!querySnapshot.empty) {
         candidateData = querySnapshot.docs[0].data();
-      } else if (matchedDefault) {
-        candidateData = {
-          candidate_id: matchedDefault.id,
-          first_name: matchedDefault.firstName,
-          last_name: matchedDefault.lastName,
-        };
       } else {
-        // Bounded fallback scan only if not in defaultCandidates and not matched directly
+        // Bounded fallback scan if not matched directly by exact/case variant
         const allCandidatesSnapshot = await getDocs(query(collection(db, "candidates"), limit(500)));
         const matchedDoc = allCandidatesSnapshot.docs.find((d) => {
           const cid = d.data().candidate_id;
@@ -459,13 +453,21 @@ export default function App() {
       cleanRegNo = candidateData.candidate_id || cleanRegNo;
       const safeDocId = getSafeDocId(cleanRegNo);
 
-      // Flush any unsent offline/traffic-queued submission for this candidate first
+      // Flush any unsent offline/traffic-queued submission for this candidate first (unless cleared by admin afterwards)
       const pendingKey = `pending_submission_${cleanRegNo}`;
       const pendingRaw = localStorage.getItem(pendingKey);
       if (pendingRaw) {
         try {
           const pendingObj = JSON.parse(pendingRaw);
-          if (pendingObj?.payload) {
+          const pendingTimestamp = Number(
+            pendingObj?.payload?.created_at_ms ||
+              Date.parse(pendingObj?.payload?.created_at || "") ||
+              0,
+          );
+          if (sessionsClearedAt > 0 && pendingTimestamp > 0 && pendingTimestamp < sessionsClearedAt) {
+            localStorage.removeItem(pendingKey);
+            localStorage.removeItem(`exam_cache_${cleanRegNo}`);
+          } else if (pendingObj?.payload) {
             const batch = writeBatch(db);
             batch.set(doc(db, "exam_results", safeDocId), pendingObj.payload);
             batch.delete(doc(db, "exam_sessions", safeDocId));
@@ -605,7 +607,17 @@ export default function App() {
       let localPreviewSession: any = null;
       try {
         const rawLocal = localStorage.getItem(`exam_cache_${cleanRegNo}`);
-        if (rawLocal) localPreviewSession = JSON.parse(rawLocal);
+        if (rawLocal) {
+          const parsedLocal = JSON.parse(rawLocal);
+          if (
+            sessionsClearedAt > 0 &&
+            Number(parsedLocal?.updatedAt || 0) < sessionsClearedAt
+          ) {
+            localStorage.removeItem(`exam_cache_${cleanRegNo}`);
+          } else {
+            localPreviewSession = parsedLocal;
+          }
+        }
       } catch {
         // ignore parse errors
       }
@@ -694,7 +706,15 @@ export default function App() {
 
     if (cached) {
       try {
-        localSession = JSON.parse(cached);
+        const parsedLocal = JSON.parse(cached);
+        if (
+          sessionsClearedAtRef.current > 0 &&
+          Number(parsedLocal?.updatedAt || 0) < sessionsClearedAtRef.current
+        ) {
+          localStorage.removeItem(`exam_cache_${candidateInfo.id}`);
+        } else {
+          localSession = parsedLocal;
+        }
       } catch (e) {
         console.error("Failed to restore cached exam state", e);
       }
@@ -824,7 +844,7 @@ export default function App() {
         if (selectedQuestions.length === 0) {
           return;
         }
-        const pointPerQuestion = 100 / selectedQuestions.length;
+        const pointPerQuestion = 400 / selectedQuestions.length;
         markedQuestions = selectedQuestions.map((q) => ({
           ...q,
           points: pointPerQuestion,
@@ -872,9 +892,10 @@ export default function App() {
           selectedQuestions.push(...mockQuestions.slice(0, 180));
         }
 
+        const pointPerQuestion = 400 / selectedQuestions.length;
         markedQuestions = selectedQuestions.map((q) => ({
           ...q,
-          points: q.points || 1,
+          points: pointPerQuestion,
         }));
       }
 
@@ -1186,7 +1207,7 @@ export default function App() {
       }
 
       setResult(examResult);
-      setAppState("submitted");
+      setAppState("results");
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1355,6 +1376,7 @@ export default function App() {
         result={result}
         candidate={candidateInfo}
         questions={examQuestions}
+        answers={answers}
       />
     );
   }
