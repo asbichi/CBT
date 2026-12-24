@@ -2,39 +2,39 @@ import { Question } from './types';
 
 export const english60Questions: Question[] = [
   // ==========================================
-  // SECTION A: THE PRESCRIBED NOVEL ("Wounds to Wings" / "The Life Changer") - Q1 to Q15
+  // SECTION A: THE PRESCRIBED NOVEL ("Wounds to Wings" by Samuel Adekoya) - Q1 to Q15
   // ==========================================
   {
     id: "eng_novel_1",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Plot & Thematic Overview",
-    text: "In the novel 'Wounds to Wings', what central thematic struggle characterizes the protagonist's journey from severe adversity to triumph?",
+    topic: "Author & Literary Context",
+    text: "Who is the author of the prescribed JAMB UTME novel 'Wounds to Wings: A Journey of Reclamation and Rise'?",
     options: [
-      "A. Overcoming profound personal trauma and societal barriers to achieve ultimate purpose and resilience",
-      "B. Navigating corporate embezzlement and courtroom litigations in the capital city",
-      "C. Exploring maritime trade routes across West African coastal settlements",
-      "D. Managing agricultural cooperatives during severe drought conditions"
+      "A. Khadija Abubakar Jalli",
+      "B. Samuel Adekoya",
+      "C. Kabir Alabi Garba",
+      "D. Abubakar Gimba"
     ],
-    correctAnswer: "A. Overcoming profound personal trauma and societal barriers to achieve ultimate purpose and resilience",
+    correctAnswer: "B. Samuel Adekoya",
     points: 1,
-    difficulty: "Middle Class"
+    difficulty: "Beginner"
   },
   {
     id: "eng_novel_2",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Character Dynamics",
-    text: "Which literary device is most prominent in the title 'Wounds to Wings' as a metaphor for personal transformation?",
+    topic: "Narrative Voice & Protagonist",
+    text: "Who serves as both the central protagonist and the first-person narrator of 'Wounds to Wings'?",
     options: [
-      "A. Extended metaphor / Symbolism",
-      "B. Bathos and anti-climax",
-      "C. Objective correlative",
-      "D. Stream of consciousness"
+      "A. Ade Deji",
+      "B. Uncle Deji",
+      "C. David",
+      "D. Mr. Fredrick"
     ],
-    correctAnswer: "A. Extended metaphor / Symbolism",
+    correctAnswer: "A. Ade Deji",
     points: 1,
     difficulty: "Beginner"
   },
@@ -43,15 +43,15 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Setting & Conflict",
-    text: "How does the socio-cultural setting in 'Wounds to Wings' influence the protagonist's initial trials?",
+    topic: "Academic Achievement",
+    text: "What remarkable WAEC examination result was Ade celebrating shortly before his father’s tragic death?",
     options: [
-      "A. It imposes rigid traditional expectations that test endurance and inner strength",
-      "B. It provides immediate industrial employment in automated tech factories",
-      "C. It offers unhindered financial grants for educational advancement",
-      "D. It isolates characters from all interpersonal communication"
+      "A. Six credits and three passes",
+      "B. Five A's and four B's",
+      "C. Eight A's and one B",
+      "D. Seven A's and two C's"
     ],
-    correctAnswer: "A. It imposes rigid traditional expectations that test endurance and inner strength",
+    correctAnswer: "C. Eight A's and one B",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -60,100 +60,100 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Narrative Technique",
-    text: "What perspective is predominantly utilized to unfold the emotional depth of characters in 'Wounds to Wings'?",
+    topic: "Inciting Incident",
+    text: "How did Ade’s father die during the celebratory trip with Ade and Uncle Deji?",
     options: [
-      "A. Intimate third-person omniscient / sympathetic narrative voice",
-      "B. Cold journalistic chronicle without emotional reflection",
-      "C. Unreliable narrator with satirical subversion",
-      "D. Epistolary exchange of official memos"
+      "A. In a commercial bus collision on the expressway",
+      "B. From armed robbers who attacked their car",
+      "C. After a fatal fall inside the zoological garden",
+      "D. From a sudden seizure and asphyxia while driving without immediate medical help"
     ],
-    correctAnswer: "A. Intimate third-person omniscient / sympathetic narrative voice",
+    correctAnswer: "D. From a sudden seizure and asphyxia while driving without immediate medical help",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_novel_5",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Climax & Resolution",
-    text: "The turning point in 'Wounds to Wings' where the protagonist begins to heal and soar occurs when:",
+    topic: "Character Dynamics",
+    text: "In the Deji household, which of Uncle Deji’s children is kind-hearted and secretly assists Ade despite their mother’s hostility?",
     options: [
-      "A. She confronts her past hurts and channels her scars into a mission of empowerment",
-      "B. She wins a lottery jackpot and relocates overseas permanently",
-      "C. She decides to abandon all educational pursuits in frustration",
-      "D. She enters a silent retreat and refuses to speak to anyone"
+      "A. David",
+      "B. Simi",
+      "C. Jerry",
+      "D. Jimmy"
     ],
-    correctAnswer: "A. She confronts her past hurts and channels her scars into a mission of empowerment",
+    correctAnswer: "B. Simi",
     points: 1,
-    difficulty: "Middle Class"
+    difficulty: "Beginner"
   },
   {
     id: "eng_novel_6",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Symbolic Motif",
-    text: "In 'Wounds to Wings', what do the 'wings' ultimately represent at the conclusion of the narrative?",
+    topic: "Conflict & Antagonist",
+    text: "What is Mrs. Deji’s profession, and how does she mistreat Ade after he moves into her home?",
     options: [
-      "A. Freedom, resilience, and elevated spiritual and psychological maturity",
-      "B. Physical aviation licenses earned during university days",
-      "C. Migration to foreign continents for commercial trade",
-      "D. The burden of heavy responsibilities imposed by elders"
+      "A. She is a lawyer and business owner who exploits his labour and forces him into street hawking",
+      "B. She is a secondary school principal who suspends him unfairly",
+      "C. She is a hospital matron who denies him medication",
+      "D. She is a bank manager who freezes his late father's pension"
     ],
-    correctAnswer: "A. Freedom, resilience, and elevated spiritual and psychological maturity",
+    correctAnswer: "A. She is a lawyer and business owner who exploits his labour and forces him into street hawking",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_novel_7",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Character Motivation",
-    text: "Which supporting character in 'Wounds to Wings' serves as a crucial pillar of wisdom and counsel during moments of despair?",
+    topic: "Mentorship & Theme",
+    text: "Who is the school counselor and mentor who guides Ade with SMART goals and teaches him that 'wounds earn pity, while scars inspire'?",
     options: [
-      "A. The resilient maternal figure / mentor who instills fortitude",
-      "B. The corrupt municipal official demanding bribes",
-      "C. The apathetic neighbor indifferent to community struggles",
-      "D. The transient traveler passing through on a train"
+      "A. Mr. Nagoma Mikasau",
+      "B. Uncle Deji",
+      "C. Mr. Fredrick",
+      "D. Chief Akintunde"
     ],
-    correctAnswer: "A. The resilient maternal figure / mentor who instills fortitude",
+    correctAnswer: "C. Mr. Fredrick",
     points: 1,
-    difficulty: "Middle Class"
+    difficulty: "Beginner"
   },
   {
     id: "eng_novel_8",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Thematic Analysis",
-    text: "Which of the following best captures the author's tone toward human suffering in 'Wounds to Wings'?",
+    topic: "Plot Turning Point",
+    text: "What false accusation leads to Ade being brutally chased out of Uncle Deji’s house into homelessness?",
     options: [
-      "A. Empowered and redemptive—pain is depicted as a catalyst for profound growth",
-      "B. Nihilistic and hopeless—existence is portrayed as entirely meaningless",
-      "C. Sarcastic and mocking—tragedies are treated as trivial jokes",
-      "D. Detached and clinical—events are recorded without emotional resonance"
+      "A. Forging Uncle Deji’s signature on company cheques",
+      "B. Setting fire to Mrs. Deji’s law chambers",
+      "C. Failing his university entrance examination deliberately",
+      "D. Being framed for Mrs. Deji’s missing necklace and a white powder planted in his bag"
     ],
-    correctAnswer: "A. Empowered and redemptive—pain is depicted as a catalyst for profound growth",
+    correctAnswer: "D. Being framed for Mrs. Deji’s missing necklace and a white powder planted in his bag",
     points: 1,
-    difficulty: "Professional"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_novel_9",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Plot Development",
-    text: "What primary obstacle does the protagonist face in her educational and career pursuits within 'Wounds to Wings'?",
+    topic: "Foil Characters",
+    text: "How does the life of Ade’s secondary school friend, Jerry, serve as a moral contrast to Ade’s own journey?",
     options: [
-      "A. Institutional biases and financial hardships compounded by domestic trials",
-      "B. A complete lack of literacy materials in the entire country",
-      "C. Strict quarantine laws prohibiting public movement",
-      "D. Mandatory military conscription for all young women"
+      "A. Jerry studies abroad and never returns to Nigeria",
+      "B. Jerry chooses a path of crime as a gang leader and ends up crippled in prison",
+      "C. Jerry inherits a thriving hotel chain from Mrs. Bunmi",
+      "D. Jerry becomes a school counselor alongside Mr. Fredrick"
     ],
-    correctAnswer: "A. Institutional biases and financial hardships compounded by domestic trials",
+    correctAnswer: "B. Jerry chooses a path of crime as a gang leader and ends up crippled in prison",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -162,32 +162,32 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Literary Appreciation",
-    text: "The pacing of the narrative in 'Wounds to Wings' is best described as:",
+    topic: "Supporting Characters",
+    text: "Who is Mr. Nagoma Mikasau in 'Wounds to Wings'?",
     options: [
-      "A. Deliberate and reflective during introspective moments, accelerating during crises",
-      "B. Monotonously slow from beginning to end without variation",
-      "C. Hyper-accelerated, skipping decades in every single paragraph",
-      "D. Random and disjointed with no chronological anchor"
+      "A. A wise, humble entrepreneur from Katsina State who previously worked as Mrs. Bunmi’s driver",
+      "B. A corrupt court clerk who manipulates murder evidence",
+      "C. Ade’s secondary school physics teacher who expelled Jerry",
+      "D. The prison warden who persecuted Jimmy for painting"
     ],
-    correctAnswer: "A. Deliberate and reflective during introspective moments, accelerating during crises",
+    correctAnswer: "A. A wise, humble entrepreneur from Katsina State who previously worked as Mrs. Bunmi’s driver",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Professional"
   },
   {
     id: "eng_novel_11",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Character Evolution",
-    text: "How does the protagonist's attitude toward her detractors evolve by the end of 'Wounds to Wings'?",
+    topic: "Redemption & Influence",
+    text: "While incarcerated, how does Ade positively impact his fellow inmate Jimmy, an artist serving a 15-year sentence?",
     options: [
-      "A. She achieves emotional closure and forgiveness, rising above bitterness",
-      "B. She vows lifelong vengeance and public humiliation",
-      "C. She completely forgets they ever existed due to amnesia",
-      "D. She surrenders all her achievements to them out of guilt"
+      "A. He helps Jimmy plan an escape through the workshop",
+      "B. He sells Jimmy’s paintings illegally to prison guards",
+      "C. He mentors Jimmy and helps steer him away from cocaine addiction",
+      "D. He persuades Jimmy to testify falsely against Mrs. Bunmi"
     ],
-    correctAnswer: "A. She achieves emotional closure and forgiveness, rising above bitterness",
+    correctAnswer: "C. He mentors Jimmy and helps steer him away from cocaine addiction",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -196,15 +196,15 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Setting & Atmosphere",
-    text: "The atmospheric description in 'Wounds to Wings' often mirrors:",
+    topic: "Supporting Plot",
+    text: "Which character in the novel owns the De-Classic Group, is falsely accused of murder, and later adopts Ade?",
     options: [
-      "A. The inner psychological state of the protagonist (e.g., storms representing inner turmoil)",
-      "B. Meteorological data tables from weather stations",
-      "C. Abstract geometric patterns devoid of nature",
-      "D. Purely comedic circus backdrops"
+      "A. Mrs. Deji",
+      "B. Simi Deji",
+      "C. Miss Ada",
+      "D. Mrs. Bunmi Akintunde"
     ],
-    correctAnswer: "A. The inner psychological state of the protagonist (e.g., storms representing inner turmoil)",
+    correctAnswer: "D. Mrs. Bunmi Akintunde",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -213,15 +213,15 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Title Significance",
-    text: "Why are the 'wounds' in 'Wounds to Wings' considered necessary for the 'wings'?",
+    topic: "Career Fulfillment",
+    text: "What medical specialty does Ade eventually qualify in, reflecting his determination to save lives after his father’s death?",
     options: [
-      "A. They forge the inner strength and wisdom required to soar above life's storms",
-      "B. They serve as physical decorations required for official ceremonies",
-      "C. They prevent the protagonist from ever leaving her hometown",
-      "D. They are purely decorative motifs with no symbolic meaning"
+      "A. Orthopaedic surgery",
+      "B. Ophthalmology (eye surgery)",
+      "C. Dental radiography",
+      "D. Veterinary medicine"
     ],
-    correctAnswer: "A. They forge the inner strength and wisdom required to soar above life's storms",
+    correctAnswer: "B. Ophthalmology (eye surgery)",
     points: 1,
     difficulty: "Beginner"
   },
@@ -230,53 +230,308 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Critical Reception",
-    text: "Literary critics frequently praise 'Wounds to Wings' for its authentic portrayal of:",
+    topic: "Climax & Irony",
+    text: "What striking dramatic irony occurs at the climax of 'Wounds to Wings' when Dr. Ade is established at his hospital?",
     options: [
-      "A. Human perseverance, healing, and the triumph of the human spirit",
-      "B. Interplanetary spacecraft mechanics and zero-gravity warfare",
-      "C. Medieval European knight tournaments and feudal vassalage",
-      "D. Deep-sea marine biology and coral reef ecosystems"
+      "A. Mrs. Deji, who cruelly cast him out, is brought to him with severe sight loss and he operates to restore her vision",
+      "B. Mr. Fredrick arrives asking Ade to take over the orphanage",
+      "C. Uncle Deji returns the lost necklace and accuses Jerry of planting it",
+      "D. Ade refuses to treat Mrs. Deji until she signs a written confession"
     ],
-    correctAnswer: "A. Human perseverance, healing, and the triumph of the human spirit",
+    correctAnswer: "A. Mrs. Deji, who cruelly cast him out, is brought to him with severe sight loss and he operates to restore her vision",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_novel_15",
     type: "mcq",
     subject: "English Language",
     section: "Wounds to Wings (Prescribed Novel)",
-    topic: "Conclusion & Legacy",
-    text: "What enduring message does 'Wounds to Wings' impart to young readers?",
+    topic: "Central Theme & Moral",
+    text: "What core moral lesson is conveyed by Ade’s decision to forgive and heal Mrs. Deji at the end of 'Wounds to Wings'?",
     options: [
-      "A. No matter how severe life's setbacks, resilience and self-belief can transform trauma into triumph",
-      "B. Success is guaranteed instantly without any effort or struggle",
-      "C. One should never trust anyone outside immediate family",
-      "D. Material wealth is the sole determinant of human happiness"
+      "A. Revenge is the surest way to restore family honour",
+      "B. Wealth erases every memory of past injustice",
+      "C. Forgiveness, resilience, and purposeful hard work can transform painful wounds into soaring triumph",
+      "D. Success in medicine is only achievable by avoiding past relationships"
     ],
-    correctAnswer: "A. No matter how severe life's setbacks, resilience and self-belief can transform trauma into triumph",
+    correctAnswer: "C. Forgiveness, resilience, and purposeful hard work can transform painful wounds into soaring triumph",
     points: 1,
     difficulty: "Beginner"
   },
 
   // ==========================================
-  // SECTION B: LEXIS & STRUCTURE (Last 5 Years UTME Trend) - Q16 to Q45
+  // SECTION B: LEXIS & STRUCTURE (Latest JAMB UTME Pattern) - Q16 to Q40
   // ==========================================
+  {
+    id: "eng_lexis_1",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Nearest in Meaning (Synonyms)",
+    text: "Choose the option NEAREST IN MEANING to the capitalized word:\n\nHis EXTEMPORE speech impressed all the foreign delegates.",
+    options: [
+      "A. spontaneous and unscripted",
+      "B. tedious and lengthy",
+      "C. aggressive",
+      "D. well-rehearsed"
+    ],
+    correctAnswer: "A. spontaneous and unscripted",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_2",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Nearest in Meaning (Synonyms)",
+    text: "Choose the option NEAREST IN MEANING to the capitalized word:\n\nThe Minister made an OSTENTATIOUS display of wealth during the charity event.",
+    options: [
+      "A. modest",
+      "B. showy and pretentious",
+      "C. discreet",
+      "D. religious"
+    ],
+    correctAnswer: "B. showy and pretentious",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_3",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Opposite in Meaning (Antonyms)",
+    text: "Choose the option OPPOSITE IN MEANING to the capitalized word:\n\nThe economic policies of the new governor proved to be BENEFICIAL to the rural farmers.",
+    options: [
+      "A. commendable",
+      "B. lucrative",
+      "C. detrimental",
+      "D. advantageous"
+    ],
+    correctAnswer: "C. detrimental",
+    points: 1,
+    difficulty: "Beginner"
+  },
+  {
+    id: "eng_lexis_4",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Opposite in Meaning (Antonyms)",
+    text: "Choose the option OPPOSITE IN MEANING to the capitalized word:\n\nThe judge praised the young lawyer for being METICULOUS in preparing his brief.",
+    options: [
+      "A. punctual",
+      "B. diligent",
+      "C. thorough",
+      "D. careless"
+    ],
+    correctAnswer: "D. careless",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_5",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Tenses & Conditionals",
+    text: "Choose the option that BEST completes the sentence:\n\nBy December next year, the engineers _______ the construction of the flyover bridge.",
+    options: [
+      "A. will have completed",
+      "B. would complete",
+      "C. have completed",
+      "D. will complete"
+    ],
+    correctAnswer: "A. will have completed",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_6",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Grammatical Concord",
+    text: "Choose the option that BEST completes the sentence:\n\nEach of the candidates _______ required to submit two passport photographs.",
+    options: [
+      "A. have been",
+      "B. is",
+      "C. are",
+      "D. were"
+    ],
+    correctAnswer: "B. is",
+    points: 1,
+    difficulty: "Beginner"
+  },
+  {
+    id: "eng_lexis_7",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Modifiers & Adverbs",
+    text: "Choose the option that BEST completes the sentence:\n\nHardly had the invigilator distributed the question papers _______ the bell rang for the fire drill.",
+    options: [
+      "A. while",
+      "B. than",
+      "C. when",
+      "D. then"
+    ],
+    correctAnswer: "C. when",
+    points: 1,
+    difficulty: "Professional"
+  },
+  {
+    id: "eng_lexis_8",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Sentence Completion & Subjunctives",
+    text: "Choose the option that BEST completes the sentence:\n\nIf I _______ in your shoes, I would accept the scholarship offer without hesitation.",
+    options: [
+      "A. have been",
+      "B. am",
+      "C. was",
+      "D. were"
+    ],
+    correctAnswer: "D. were",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_9",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Grammatical Concord",
+    text: "Choose the option that BEST completes the sentence:\n\nNeither the principal nor the teachers _______ present at the morning assembly.",
+    options: [
+      "A. were",
+      "B. is",
+      "C. has been",
+      "D. was"
+    ],
+    correctAnswer: "A. were",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_10",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Correlative Conjunctions",
+    text: "Choose the option that BEST completes the sentence:\n\nNo sooner had the candidate entered the hall _______ he realized he forgot his calculator.",
+    options: [
+      "A. when",
+      "B. than",
+      "C. that",
+      "D. as"
+    ],
+    correctAnswer: "B. than",
+    points: 1,
+    difficulty: "Professional"
+  },
+  {
+    id: "eng_lexis_11",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Prepositions & Phrasal Verbs",
+    text: "Choose the option that BEST completes the sentence:\n\nShe takes great pride _______ her daughter's outstanding academic achievements.",
+    options: [
+      "A. for",
+      "B. on",
+      "C. in",
+      "D. with"
+    ],
+    correctAnswer: "C. in",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_12",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Grammatical Concord",
+    text: "Choose the option that BEST completes the sentence:\n\nThe captain, as well as his crew members, _______ commended for their bravery during the storm.",
+    options: [
+      "A. have been",
+      "B. are",
+      "C. were",
+      "D. was"
+    ],
+    correctAnswer: "D. was",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_lexis_13",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Prepositions & Phrasal Verbs",
+    text: "Choose the option that BEST completes the sentence:\n\nThe committee has decided to call _______ the strike action with immediate effect.",
+    options: [
+      "A. off",
+      "B. in",
+      "C. out",
+      "D. up"
+    ],
+    correctAnswer: "A. off",
+    points: 1,
+    difficulty: "Beginner"
+  },
+  {
+    id: "eng_lexis_14",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Lexical Collocations",
+    text: "Choose the option that BEST completes the sentence:\n\nThe motorist was charged to court for driving under the _______ of alcohol.",
+    options: [
+      "A. command",
+      "B. influence",
+      "C. power",
+      "D. effect"
+    ],
+    correctAnswer: "B. influence",
+    points: 1,
+    difficulty: "Beginner"
+  },
+  {
+    id: "eng_lexis_15",
+    type: "mcq",
+    subject: "English Language",
+    section: "Lexis & Structure",
+    topic: "Determiners & Quantifiers",
+    text: "Choose the option that BEST completes the sentence:\n\nThere is _______ water left in the reservoir to sustain the city during the dry spell.",
+    options: [
+      "A. a few",
+      "B. few",
+      "C. little",
+      "D. many"
+    ],
+    correctAnswer: "C. little",
+    points: 1,
+    difficulty: "Middle Class"
+  },
   {
     id: "eng_lexis_16",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Synonyms",
-    text: "Choose the option NEAREST IN MEANING to the capitalized word: The minister's explanation was so LUCID that everyone in the hall understood the policy.",
+    topic: "Sentence Completion & Question Tags",
+    text: "Choose the option that BEST completes the sentence:\n\nYou rarely visit the library these days, _______?",
     options: [
-      "A. Clear and transparent",
-      "B. Obscure and confusing",
-      "C. Lengthy and tedious",
-      "D. Contradictory and false"
+      "A. isn't it",
+      "B. didn't you",
+      "C. don't you",
+      "D. do you"
     ],
-    correctAnswer: "A. Clear and transparent",
+    correctAnswer: "D. do you",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -285,15 +540,15 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Synonyms",
-    text: "Choose the option NEAREST IN MEANING to the capitalized word: Despite the heavy odds, the candidate remained TENACIOUS in pursuit of victory.",
+    topic: "Idiomatic Expressions",
+    text: "Choose the option that best explains the meaning of the underlined expression:\n\nThe two rival factions are currently AT LOGGERHEADS over the sharing of revenue.",
     options: [
-      "A. Persistent and resolute",
-      "B. Hesitant and fearful",
-      "C. Careless and reckless",
-      "D. Arrogant and boastful"
+      "A. in sharp conflict and strong disagreement",
+      "B. holding secret negotiations",
+      "C. forming an alliance",
+      "D. cooperating harmoniously"
     ],
-    correctAnswer: "A. Persistent and resolute",
+    correctAnswer: "A. in sharp conflict and strong disagreement",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -302,100 +557,100 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Synonyms",
-    text: "Choose the option NEAREST IN MEANING to the capitalized word: The manager took UMBRAGE at the workers' unprovoked criticism.",
+    topic: "Idiomatic Expressions",
+    text: "Choose the option that best explains the meaning of the underlined idiom:\n\nThe legacy left behind by the former dean has become a BONE OF CONTENTION among faculty members.",
     options: [
-      "A. Offence or annoyance",
-      "B. Great delight",
-      "C. Financial profit",
-      "D. Total indifference"
+      "A. a source of great wealth",
+      "B. a subject of dispute and disagreement",
+      "C. an inspiration for research",
+      "D. a symbol of peace"
     ],
-    correctAnswer: "A. Offence or annoyance",
+    correctAnswer: "B. a subject of dispute and disagreement",
     points: 1,
-    difficulty: "Professional"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_lexis_19",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Antonyms",
-    text: "Choose the option OPPOSITE IN MEANING to the capitalized word: Her EPSILON of patience was tested by the AMBIGUOUS reply.",
+    topic: "Idiomatic Expressions",
+    text: "Choose the option that best explains the meaning of the underlined idiom:\n\nTo pass his professional exams, Sani had to BURN THE MIDNIGHT OIL for six straight weeks.",
     options: [
-      "A. Clear and unequivocal",
-      "B. Vague and puzzling",
-      "C. Hostile and aggressive",
-      "D. Lengthy and detailed"
+      "A. pray continuously",
+      "B. waste kerosene",
+      "C. work or study late into the night",
+      "D. cook meals at midnight"
     ],
-    correctAnswer: "A. Clear and unequivocal",
+    correctAnswer: "C. work or study late into the night",
     points: 1,
-    difficulty: "Professional"
+    difficulty: "Beginner"
   },
   {
     id: "eng_lexis_20",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Antonyms",
-    text: "Choose the option OPPOSITE IN MEANING to the capitalized word: The newly elected chairman proved to be very PARSIMONIOUS during his tenure.",
+    topic: "Idiomatic Expressions",
+    text: "Choose the option that best explains the meaning of the underlined idiom:\n\nWhen confronted by the investigators, the suspect inadvertently SPILLED THE BEANS.",
     options: [
-      "A. Generous and extravagant",
-      "B. Frugal and stingy",
-      "C. Lazy and indolent",
-      "D. Strict and unyielding"
+      "A. ran away from custody",
+      "B. destroyed the evidence",
+      "C. dropped his food",
+      "D. revealed secret information"
     ],
-    correctAnswer: "A. Generous and extravagant",
+    correctAnswer: "D. revealed secret information",
     points: 1,
-    difficulty: "Middle Class"
+    difficulty: "Beginner"
   },
   {
     id: "eng_lexis_21",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Idiomatic Expressions",
-    text: "Choose the option that best explains the meaning of the idiom: To pass his professional exams, Sani had to BURN THE MIDNIGHT OIL for six straight weeks.",
+    topic: "Direct & Indirect Speech",
+    text: "Convert to indirect speech: She said, 'I have finished my assignment.'",
     options: [
-      "A. Study or work late into the night",
-      "B. Waste petroleum products carelessly",
-      "C. Start a dangerous fire in the dark",
-      "D. Travel long distances by road"
+      "A. She said that she had finished her assignment.",
+      "B. She told that she finished her assignment.",
+      "C. She says she had finished her assignment.",
+      "D. She said that she has finished her assignment."
     ],
-    correctAnswer: "A. Study or work late into the night",
+    correctAnswer: "A. She said that she had finished her assignment.",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Middle Class"
   },
   {
     id: "eng_lexis_22",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Idiomatic Expressions",
-    text: "Choose the option that best explains the meaning of the idiom: When the auditor exposed the fraud, the director tried to WASH HIS DIRTY LINEN in public.",
+    topic: "Vocabulary & Register",
+    text: "In hospital terminology, a patient who is treated and discharged on the same day without an overnight stay is known as an _______.",
     options: [
-      "A. Discuss private or embarrassing secrets openly",
-      "B. Wash clothes outside the office building",
-      "C. Clean the office carpets thoroughly",
-      "D. Blame junior colleagues for mistakes"
+      "A. inpatient",
+      "B. outpatient",
+      "C. attendee",
+      "D. inmate"
     ],
-    correctAnswer: "A. Discuss private or embarrassing secrets openly",
+    correctAnswer: "B. outpatient",
     points: 1,
-    difficulty: "Middle Class"
+    difficulty: "Beginner"
   },
   {
     id: "eng_lexis_23",
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Grammar & Concord",
-    text: "Complete the sentence correctly: Neither the teacher nor the students _____ present at the assembly yesterday.",
+    topic: "Nearest in Meaning (Synonyms)",
+    text: "In the question below, choose the option NEAREST IN MEANING to the capitalized word:\n\nThe accountant's report was thoroughly SCRUTINIZED by the internal audit team.",
     options: [
-      "A. were",
-      "B. was",
-      "C. is",
-      "D. has been"
+      "A. summarized briefly",
+      "B. ignored",
+      "C. examined closely",
+      "D. celebrated"
     ],
-    correctAnswer: "A. were",
+    correctAnswer: "C. examined closely",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -404,15 +659,15 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Grammar & Concord",
-    text: "Complete the sentence correctly: Bread and tea _____ my favorite breakfast every morning.",
+    topic: "Opposite in Meaning (Antonyms)",
+    text: "In the question below, choose the option OPPOSITE IN MEANING to the capitalized word:\n\nThe witness gave an EQUIVOCAL statement before the tribunal.",
     options: [
-      "A. is",
-      "B. are",
-      "C. were",
-      "D. have been"
+      "A. misleading",
+      "B. doubtful",
+      "C. hesitant",
+      "D. clear and unambiguous"
     ],
-    correctAnswer: "A. is",
+    correctAnswer: "D. clear and unambiguous",
     points: 1,
     difficulty: "Middle Class"
   },
@@ -421,614 +676,359 @@ export const english60Questions: Question[] = [
     type: "mcq",
     subject: "English Language",
     section: "Lexis & Structure",
-    topic: "Prepositions",
-    text: "Complete the sentence correctly: The accused was charged _____ murder.",
+    topic: "Active & Passive Voice",
+    text: "Select the correct passive transformation of: 'The commission will announce the final election results tomorrow.'",
     options: [
-      "A. with",
-      "B. for",
-      "C. of",
-      "D. on"
+      "A. The final election results will be announced tomorrow by the commission.",
+      "B. The final election results would be announced tomorrow by the commission.",
+      "C. Tomorrow is when the commission announces the results.",
+      "D. The commission announces results tomorrow."
     ],
-    correctAnswer: "A. with",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_26",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Prepositions",
-    text: "Complete the sentence correctly: She takes _____ her mother in facial appearance and temperament.",
-    options: [
-      "A. after",
-      "B. up",
-      "C. in",
-      "D. on"
-    ],
-    correctAnswer: "A. after",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_27",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Tenses",
-    text: "Complete the sentence correctly: By this time next year, we _____ our degree examinations.",
-    options: [
-      "A. will have completed",
-      "B. will complete",
-      "C. have completed",
-      "D. had completed"
-    ],
-    correctAnswer: "A. will have completed",
+    correctAnswer: "A. The final election results will be announced tomorrow by the commission.",
     points: 1,
     difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_28",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Tenses",
-    text: "Complete the sentence correctly: If I had known about the traffic jam, I _____ another route.",
-    options: [
-      "A. would have taken",
-      "B. will take",
-      "C. took",
-      "D. would take"
-    ],
-    correctAnswer: "A. would have taken",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_29",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Pronouns",
-    text: "Complete the sentence correctly: Between you and _____, I think the project will fail.",
-    options: [
-      "A. me",
-      "B. I",
-      "C. myself",
-      "D. he"
-    ],
-    correctAnswer: "A. me",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_30",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Pronouns",
-    text: "Complete the sentence correctly: It was _____ who won the national science competition.",
-    options: [
-      "A. he",
-      "B. him",
-      "C. his",
-      "D. himself"
-    ],
-    correctAnswer: "A. he",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_31",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Question Tags",
-    text: "Complete the sentence correctly: Let us proceed to the conference hall, _____?",
-    options: [
-      "A. shall we",
-      "B. will you",
-      "C. don't we",
-      "D. aren't we"
-    ],
-    correctAnswer: "A. shall we",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_32",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Question Tags",
-    text: "Complete the sentence correctly: Everybody commended the brilliant presentation, _____?",
-    options: [
-      "A. didn't they",
-      "B. weren't they",
-      "C. didn't he",
-      "D. hasn't he"
-    ],
-    correctAnswer: "A. didn't they",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_33",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Articles",
-    text: "Complete the sentence correctly: Ade is _____ honorable man in our community.",
-    options: [
-      "A. an",
-      "B. a",
-      "C. the",
-      "D. no article needed"
-    ],
-    correctAnswer: "A. an",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_34",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Articles",
-    text: "Complete the sentence correctly: Mathematics is _____ difficult subject for many candidates.",
-    options: [
-      "A. a",
-      "B. an",
-      "C. the",
-      "D. some"
-    ],
-    correctAnswer: "A. a",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_35",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Confused Words",
-    text: "Complete the sentence correctly: The principal addressed the whole _____ during the assembly.",
-    options: [
-      "A. school",
-      "B. shoool",
-      "C. shoel",
-      "D. scholl"
-    ],
-    correctAnswer: "A. school",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_36",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Adjectives",
-    text: "Complete the sentence correctly: Of the two brothers, Tunde is the _____.",
-    options: [
-      "A. taller",
-      "B. tallest",
-      "C. most tall",
-      "D. more taller"
-    ],
-    correctAnswer: "A. taller",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_37",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Adjectives",
-    text: "Complete the sentence correctly: She bought a pair of _____ shoes for the party.",
-    options: [
-      "A. beautiful Italian leather",
-      "B. Italian beautiful leather",
-      "C. leather beautiful Italian",
-      "D. Italian leather beautiful"
-    ],
-    correctAnswer: "A. beautiful Italian leather",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_38",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Conjunctions",
-    text: "Complete the sentence correctly: Scarcely had we stepped out of the house _____ it began to rain heavily.",
-    options: [
-      "A. when",
-      "B. than",
-      "C. then",
-      "D. before"
-    ],
-    correctAnswer: "A. when",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_39",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Conjunctions",
-    text: "Complete the sentence correctly: No sooner had the bell rung _____ the students rushed into classrooms.",
-    options: [
-      "A. than",
-      "B. when",
-      "C. then",
-      "D. before"
-    ],
-    correctAnswer: "A. than",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_40",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Gerunds & Infinitives",
-    text: "Complete the sentence correctly: I look forward to _____ you at the conference.",
-    options: [
-      "A. meeting",
-      "B. meet",
-      "C. have met",
-      "D. met"
-    ],
-    correctAnswer: "A. meeting",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_41",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Gerunds & Infinitives",
-    text: "Complete the sentence correctly: He made the children _____ their homework before watching television.",
-    options: [
-      "A. do",
-      "B. to do",
-      "C. doing",
-      "D. done"
-    ],
-    correctAnswer: "A. do",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_42",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Synonyms",
-    text: "Choose the option NEAREST IN MEANING to the capitalized word: The committee dismissed the proposal as being REDUNDANT.",
-    options: [
-      "A. Unnecessary or superfluous",
-      "B. Highly innovative",
-      "C. Extremely profitable",
-      "D. Legally binding"
-    ],
-    correctAnswer: "A. Unnecessary or superfluous",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_43",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Antonyms",
-    text: "Choose the option OPPOSITE IN MEANING to the capitalized word: The witness gave a METICULOUS account of the incident.",
-    options: [
-      "A. Careless and cursory",
-      "B. Detailed and thorough",
-      "C. Honest and truthful",
-      "D. Brief and concise"
-    ],
-    correctAnswer: "A. Careless and cursory",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_lexis_44",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Vocabulary",
-    text: "Complete the sentence correctly: A person who treats eye diseases and prescribes glasses is an _____.",
-    options: [
-      "A. optometrist",
-      "B. orthopedist",
-      "C. dermatologist",
-      "D. cardiologist"
-    ],
-    correctAnswer: "A. optometrist",
-    points: 1,
-    difficulty: "Beginner"
-  },
-  {
-    id: "eng_lexis_45",
-    type: "mcq",
-    subject: "English Language",
-    section: "Lexis & Structure",
-    topic: "Vocabulary",
-    text: "Complete the sentence correctly: The study of plant life is known as _____.",
-    options: [
-      "A. botany",
-      "B. zoology",
-      "C. geology",
-      "D. entomology"
-    ],
-    correctAnswer: "A. botany",
-    points: 1,
-    difficulty: "Beginner"
   },
 
   // ==========================================
-  // SECTION C: ORAL ENGLISH (Phonetics & Stress) - Q46 to Q60
+  // SECTION C: ORAL ENGLISH (Vowels, Consonants, Stress, Rhymes) - Q41 to Q60
   // ==========================================
   {
-    id: "eng_oral_46",
+    id: "eng_oral_1",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Vowel Sounds",
-    text: "Choose the word that has the same vowel sound as the one represented by the capitalized letters: bEAt",
+    topic: "Syllable Stress (Four Syllables)",
+    text: "Choose the option in which the CAPITALIZED syllables indicate the correct PRIMARY STRESS for the word:\n\nCONTEMPLATION",
     options: [
-      "A. police",
-      "B. beat",
-      "C. seat",
-      "D. machine"
+      "A. CON-tem-pla-tion",
+      "B. con-tem-pla-TION",
+      "C. con-tem-PLA-tion",
+      "D. con-TEM-pla-tion"
     ],
-    correctAnswer: "A. police",
+    correctAnswer: "B. con-tem-pla-TION",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_47",
+    id: "eng_oral_2",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Vowel Sounds",
-    text: "Choose the word that has the same vowel sound as the one represented by the capitalized letters: bIte",
+    topic: "Syllable Stress (Suffix Rules)",
+    text: "Choose the option in which the CAPITALIZED syllables indicate the correct PRIMARY STRESS for the word:\n\nDEMOCRATIC",
     options: [
-      "A. height",
-      "B. bit",
-      "C. beat",
-      "D. boot"
+      "A. DEM-o-cra-tic",
+      "B. de-moc-ra-TIC",
+      "C. de-MOC-ra-tic",
+      "D. de-moc-RA-tic"
     ],
-    correctAnswer: "A. height",
+    correctAnswer: "C. de-MOC-ra-tic",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_48",
+    id: "eng_oral_3",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Consonant Sounds",
-    text: "Choose the word that has the same consonant sound as the one represented by the capitalized letters: THink",
-    options: [
-      "A. cloth",
-      "B. that",
-      "C. then",
-      "D. smooth"
-    ],
-    correctAnswer: "A. cloth",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_oral_49",
-    type: "mcq",
-    subject: "English Language",
-    section: "Oral English",
-    topic: "Consonant Sounds",
-    text: "Choose the word that has the same consonant sound as the one represented by the capitalized letters: SHip",
-    options: [
-      "A. sure",
-      "B. measure",
-      "C. pleasure",
-      "D. vision"
-    ],
-    correctAnswer: "A. sure",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_oral_50",
-    type: "mcq",
-    subject: "English Language",
-    section: "Oral English",
-    topic: "Stress Patterns",
-    text: "Choose the word that has the correct primary stress placed on it: PHOTOGRAPHY",
+    topic: "Syllable Stress (Three Syllables)",
+    text: "Choose the option in which the CAPITALIZED syllables indicate the correct PRIMARY STRESS for the word:\n\nPHOTOGRAPHY",
     options: [
       "A. pho-TO-gra-phy",
-      "B. PHO-to-gra-phy",
-      "C. pho-to-GRA-phy",
-      "D. pho-to-gra-PHY"
+      "B. pho-to-GRA-phy",
+      "C. pho-to-gra-PHY",
+      "D. PHO-to-gra-phy"
     ],
-    correctAnswer: "A. pho-TO-gra-phy",
+    correctAnswer: "D. PHO-to-gra-phy",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_4",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Syllable Stress (Two Syllables)",
+    text: "Choose the option with the correct PRIMARY STRESS (capitalized) for the noun:\n\nIMPORT (noun)",
+    options: [
+      "A. IM-port",
+      "B. im-PORT",
+      "C. IM-PORT",
+      "D. i-MPORT"
+    ],
+    correctAnswer: "A. IM-port",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_5",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Consonant Sounds (/tʃ/)",
+    text: "Choose the word that contains the SAME CONSONANT SOUND as the one represented by the underlined letters:\n\nCHAIR (/tʃ/)",
+    options: [
+      "A. chemistry",
+      "B. picture",
+      "C. chef",
+      "D. machine"
+    ],
+    correctAnswer: "B. picture",
     points: 1,
     difficulty: "Professional"
   },
   {
-    id: "eng_oral_51",
+    id: "eng_oral_6",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Stress Patterns",
-    text: "Choose the word that has the correct primary stress placed on it: DEMOCRACY",
+    topic: "Consonant Sounds (/θ/)",
+    text: "Choose the word that contains the SAME CONSONANT SOUND as the one represented by the underlined letters:\n\nTHIN (/θ/)",
     options: [
-      "A. de-MOC-ra-cy",
-      "B. DEM-oc-ra-cy",
-      "C. de-moc-RA-cy",
-      "D. de-moc-ra-CY"
+      "A. this",
+      "B. breathe",
+      "C. myth",
+      "D. mother"
     ],
-    correctAnswer: "A. de-MOC-ra-cy",
+    correctAnswer: "C. myth",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_52",
+    id: "eng_oral_7",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Rhymes",
-    text: "Choose the word that rhymes with the given word: MOIN",
+    topic: "Diphthongs (/aʊ/)",
+    text: "Choose the word that contains the SAME DIPHTHONG sound as the one represented in the given word:\n\nCOW (/aʊ/)",
     options: [
-      "A. coin",
-      "B. moan",
-      "C. main",
-      "D. moon"
+      "A. though",
+      "B. sew",
+      "C. blow",
+      "D. drought"
     ],
-    correctAnswer: "A. coin",
+    correctAnswer: "D. drought",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Professional"
   },
   {
-    id: "eng_oral_53",
+    id: "eng_oral_8",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Rhymes",
-    text: "Choose the word that rhymes with the given word: ROUGH",
+    topic: "Diphthongs (/eɪ/)",
+    text: "Choose the word that contains the SAME DIPHTHONG sound as the one represented in the given word:\n\nWEIGHT (/eɪ/)",
     options: [
-      "A. cuff",
-      "B. dough",
+      "A. fate",
+      "B. bite",
+      "C. wet",
+      "D. height"
+    ],
+    correctAnswer: "A. fate",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_9",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Vowel Sounds (/ɜ:/)",
+    text: "Choose the word that contains the SAME VOWEL SOUND as the one represented in the given word:\n\nBIRD (/ɜ:/)",
+    options: [
+      "A. board",
+      "B. heard",
+      "C. heart",
+      "D. beard"
+    ],
+    correctAnswer: "B. heard",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_10",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Vowel Sounds (/u:/)",
+    text: "Choose the word that contains the SAME VOWEL SOUND as the one represented in the given word:\n\nSHOE (/u:/)",
+    options: [
+      "A. book",
+      "B. look",
       "C. through",
-      "D. plough"
+      "D. blood"
     ],
-    correctAnswer: "A. cuff",
+    correctAnswer: "C. through",
     points: 1,
-    difficulty: "Beginner"
+    difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_54",
+    id: "eng_oral_11",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Consonant Sounds (/ŋ/)",
+    text: "Choose the word that contains the sound /ŋ/ as in 'SING':",
+    options: [
+      "A. thin",
+      "B. sign",
+      "C. sinner",
+      "D. think"
+    ],
+    correctAnswer: "D. think",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_12",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Rhyme Scheme",
+    text: "Choose the word that RHYMES with the given word:\n\nGAOL",
+    options: [
+      "A. jail",
+      "B. gall",
+      "C. howl",
+      "D. goal"
+    ],
+    correctAnswer: "A. jail",
+    points: 1,
+    difficulty: "Professional"
+  },
+  {
+    id: "eng_oral_13",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Rhyme Scheme",
+    text: "Choose the word that RHYMES with the given word:\n\nSUITE",
+    options: [
+      "A. suit",
+      "B. sweet",
+      "C. shoot",
+      "D. slight"
+    ],
+    correctAnswer: "B. sweet",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_14",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Vowel Sounds (/i:/)",
+    text: "From the options lettered A to D, choose the word that contains the SAME VOWEL SOUND as the one represented in the given word:\n\nKEY (/i:/)",
+    options: [
+      "A. great",
+      "B. sit",
+      "C. people",
+      "D. bread"
+    ],
+    correctAnswer: "C. people",
+    points: 1,
+    difficulty: "Middle Class"
+  },
+  {
+    id: "eng_oral_15",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
     topic: "Emphatic Stress",
-    text: "In the sentence given, identify the word that carries the emphatic stress to answer the question: ADE bought a new car yesterday. (Who bought a new car?)",
+    text: "In the question below, the word in CAPITAL LETTERS has the emphatic stress. Choose the question to which the sentence provides an appropriate answer:\n\nAli traveled to Kano by TRAIN last Friday.",
     options: [
-      "A. ADE",
-      "B. bought",
-      "C. new",
-      "D. car"
+      "A. Did Ali travel to Kano by train last Sunday?",
+      "B. Did Musa travel to Kano by train last Friday?",
+      "C. Did Ali travel to Kaduna by train last Friday?",
+      "D. Did Ali travel to Kano by BUS last Friday?"
     ],
-    correctAnswer: "A. ADE",
+    correctAnswer: "D. Did Ali travel to Kano by BUS last Friday?",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_55",
+    id: "eng_oral_16",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
     topic: "Emphatic Stress",
-    text: "In the sentence given, identify the word that carries the emphatic stress to answer the question: Ade BOUGHT a new car yesterday. (What did Ade do to the car?)",
+    text: "In the question below, the word in CAPITAL LETTERS has the emphatic stress. Choose the question to which the sentence provides an appropriate answer:\n\nMaryam bought a RED dress for the graduation ceremony.",
     options: [
-      "A. BOUGHT",
-      "B. Ade",
-      "C. new",
-      "D. yesterday"
+      "A. Did Maryam buy a BLUE dress for the graduation ceremony?",
+      "B. Did Maryam buy a red skirt for the ceremony?",
+      "C. Did Fatima buy a red dress for the ceremony?",
+      "D. Did Maryam rent a red dress for the ceremony?"
     ],
-    correctAnswer: "A. BOUGHT",
+    correctAnswer: "A. Did Maryam buy a BLUE dress for the graduation ceremony?",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_56",
+    id: "eng_oral_17",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Vowel Sounds",
-    text: "Choose the word that has the same vowel sound as the one represented by the capitalized letters: cUT",
+    topic: "Emphatic Stress",
+    text: "In the question below, the word in CAPITAL LETTERS has the emphatic stress. Choose the question to which the sentence provides an appropriate answer:\n\nThe PRESIDENT visited the victims in the hospital yesterday.",
     options: [
-      "A. blood",
-      "B. put",
-      "C. boot",
-      "D. cot"
+      "A. Did the President visit the victims in the hospital last week?",
+      "B. Did the Governor visit the victims in the hospital yesterday?",
+      "C. Did the President telephone the victims in the hospital yesterday?",
+      "D. Did the President visit the victims at their homes yesterday?"
     ],
-    correctAnswer: "A. blood",
+    correctAnswer: "B. Did the Governor visit the victims in the hospital yesterday?",
     points: 1,
     difficulty: "Middle Class"
   },
   {
-    id: "eng_oral_57",
+    id: "eng_oral_18",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Consonant Sounds",
-    text: "Choose the word that has the same consonant sound as the one represented by the capitalized letters: MEASURE",
+    topic: "Silent Letters",
+    text: "In which of the following words is the letter 'B' SILENT?",
     options: [
-      "A. vision",
-      "B. ship",
-      "C. church",
-      "D. judge"
+      "A. robust",
+      "B. timber",
+      "C. subtle",
+      "D. ribbon"
     ],
-    correctAnswer: "A. vision",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_oral_58",
-    type: "mcq",
-    subject: "English Language",
-    section: "Oral English",
-    topic: "Stress Patterns",
-    text: "Choose the word that has the correct primary stress placed on it: EXAMINATION",
-    options: [
-      "A. ex-am-i-NA-tion",
-      "B. EX-am-i-na-tion",
-      "C. ex-AM-i-na-tion",
-      "D. ex-am-i-na-TION"
-    ],
-    correctAnswer: "A. ex-am-i-NA-tion",
-    points: 1,
-    difficulty: "Middle Class"
-  },
-  {
-    id: "eng_oral_59",
-    type: "mcq",
-    subject: "English Language",
-    section: "Oral English",
-    topic: "Syllable Stress",
-    text: "Which of the following words has stress on the FIRST syllable?",
-    options: [
-      "A. TA-ble",
-      "B. a-GREE",
-      "C. be-FORE",
-      "D. con-TROL"
-    ],
-    correctAnswer: "A. TA-ble",
+    correctAnswer: "C. subtle",
     points: 1,
     difficulty: "Beginner"
   },
   {
-    id: "eng_oral_60",
+    id: "eng_oral_19",
     type: "mcq",
     subject: "English Language",
     section: "Oral English",
-    topic: "Phonetic Contrast",
-    text: "Identify the word in which the letter 'h' is SILENT:",
+    topic: "Silent Letters",
+    text: "In which of the following words is the letter 'L' SILENT?",
     options: [
-      "A. honest",
-      "B. history",
-      "C. hostile",
-      "D. heroic"
+      "A. milk",
+      "B. film",
+      "C. fault",
+      "D. calm"
     ],
-    correctAnswer: "A. honest",
+    correctAnswer: "D. calm",
+    points: 1,
+    difficulty: "Beginner"
+  },
+  {
+    id: "eng_oral_20",
+    type: "mcq",
+    subject: "English Language",
+    section: "Oral English",
+    topic: "Silent Letters",
+    text: "In which of the following words is the letter 'P' SILENT?",
+    options: [
+      "A. psalm",
+      "B. sample",
+      "C. simple",
+      "D. capture"
+    ],
+    correctAnswer: "A. psalm",
     points: 1,
     difficulty: "Beginner"
   }

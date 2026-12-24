@@ -407,13 +407,12 @@ export const AdminAnalytics: React.FC<AdminAnalyticsProps> = ({
         
         // Duration: between 25 mins (1500s) and 115 mins (6900s)
         const durationSec = Math.round(1800 + ((100 - percentage) * 45) + (Math.random() * 1200));
-        const totalPoints = HIDE_JAMB_CONTENT ? 100 : 180;
+        const totalPoints = HIDE_JAMB_CONTENT ? 100 : 400;
+        const totalQuestions = HIDE_JAMB_CONTENT ? 100 : 180;
         const score = Math.round((percentage / 100) * totalPoints);
-        const correctCount = HIDE_JAMB_CONTENT ? Math.round((percentage / 100) * 100) : score;
-        const incorrectCount = HIDE_JAMB_CONTENT
-          ? Math.round((100 - correctCount) * 0.85)
-          : Math.round((totalPoints - score) * 0.85);
-        const unansweredCount = (HIDE_JAMB_CONTENT ? 100 : totalPoints) - correctCount - incorrectCount;
+        const correctCount = Math.round((percentage / 100) * totalQuestions);
+        const incorrectCount = Math.round((totalQuestions - correctCount) * 0.85);
+        const unansweredCount = totalQuestions - correctCount - incorrectCount;
 
         return {
           candidate_id: regNo,

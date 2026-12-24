@@ -10,7 +10,7 @@ export interface Question {
   correctAnswer?: string | string[]; // Single string for mcq/tf/fill, array for mrx. Omit for essay.
   points: number;
   subject?: string;
-  section?: string; // e.g., 'The Life Changer (Prescribed Novel)', 'Lexis & Structure', 'Oral English'
+  section?: string; // e.g., 'Wounds to Wings (Prescribed Novel)', 'Lexis & Structure', 'Oral English'
   topic?: string;
   difficulty?: string;
 }

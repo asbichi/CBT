@@ -315,7 +315,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     Select Exam Format & Question Count
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Choose the standard 60-question English format with prescribed novel, lexis & structure, and oral English.
+                    Choose the standard 60-question English format with prescribed novel (Wounds to Wings), lexis &amp; structure, and oral English.
                   </p>
                 </div>
 
@@ -376,7 +376,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {selectedFormat.id === 'express' ? '10 Questions' : '15 Questions'}
                       </p>
                       <p className="text-[11px] text-slate-500 mt-0.5">
-                        "The Life Changer" by Khadija Abubakar Jalli
+                        "Wounds to Wings" by Samuel Adekoya
                       </p>
                     </div>
                   </div>
@@ -462,9 +462,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       {selectedFormat.otherSubjectCount} Questions each ({3 * selectedFormat.otherSubjectCount} Qs)
                     </span>
                   </li>
+                  <li className="flex justify-between">
+                    <span className="text-slate-500">Grand Total Questions:</span>
+                    <span className="font-bold text-slate-900 font-mono">{calculatedTotal} Questions</span>
+                  </li>
                   <li className="flex justify-between border-t border-slate-100 pt-2 font-bold text-slate-900">
-                    <span>Grand Total:</span>
-                    <span className="text-blue-700 font-mono text-sm">{calculatedTotal} Questions</span>
+                    <span>Total Marks (UTME):</span>
+                    <span className="text-blue-700 font-mono text-sm">400 Marks (100 / subject)</span>
                   </li>
                 </ul>
               )}

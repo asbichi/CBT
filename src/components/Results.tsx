@@ -72,10 +72,20 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
       }
     });
 
-    return Object.values(breakdownMap).map(stats => ({
-      ...stats,
-      percentage: stats.maxPoints > 0 ? (stats.earnedPoints / stats.maxPoints) * 100 : 0
-    }));
+    const subjects = Object.values(breakdownMap);
+    const subjectCount = Math.max(1, subjects.length);
+    const standardMaxPerSubject = result.totalPoints > 0 ? result.totalPoints / subjectCount : 100;
+
+    return subjects.map(stats => {
+      const ratio = stats.totalQuestions > 0 ? stats.correct / stats.totalQuestions : 0;
+      const earned = ratio * standardMaxPerSubject;
+      return {
+        ...stats,
+        maxPoints: Math.round(standardMaxPerSubject),
+        earnedPoints: Math.round(earned),
+        percentage: ratio * 100
+      };
+    });
   }, [questions, result]);
 
   // Compute question type breakdown
@@ -198,8 +208,8 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
     doc.setFont("helvetica", "bold");
     doc.text("50.0%", 165, 61);
     doc.text(formatTime(result.timeSpent), 165, 67);
-    doc.text(`${result.totalPoints} pts`, 165, 73);
-    doc.text(`${result.score} pts`, 165, 79);
+    doc.text(`${Math.round(result.totalPoints)} pts`, 165, 73);
+    doc.text(`${Math.round(result.score)} pts`, 165, 79);
 
     // 3. Overall Outcome Highlight Card
     doc.setFillColor(lightBg[0], lightBg[1], lightBg[2]);
@@ -388,11 +398,11 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                 <div className="bg-slate-50/60 p-5 rounded-xl border border-slate-150 text-center flex flex-col justify-between">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Marks Obtained</span>
                     <span className="text-3xl font-extrabold text-slate-700 block my-2">
-                        {result.score} <span className="text-sm font-normal text-slate-400">/ {result.totalPoints}</span>
+                        {Math.round(result.score)} <span className="text-sm font-normal text-slate-400">/ {Math.round(result.totalPoints)}</span>
                     </span>
                     <div className="text-xs text-slate-500 flex items-center justify-center gap-1">
                         <Award className="w-3.5 h-3.5 text-blue-500" />
-                        <span>Weightage points</span>
+                        <span>UTME Standard Marks</span>
                     </div>
                 </div>
 
@@ -563,12 +573,12 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                                         {q.subject}
                                                     </span>
                                                 )}
-                                                <span className="text-xs text-slate-500 font-medium">({q.points} pt{q.points > 1 ? 's' : ''})</span>
+                                                <span className="text-xs text-slate-500 font-medium">({Number(q.points.toFixed(2))} pt{q.points > 1 ? 's' : ''})</span>
                                             </div>
                                             <div>
                                                 {isCorrect ? (
                                                     <span className="inline-flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-3 py-1 rounded-full">
-                                                        <CheckCircle2 className="w-3.5 h-3.5" /> Correct (+{q.points} pts)
+                                                        <CheckCircle2 className="w-3.5 h-3.5" /> Correct (+{Number(q.points.toFixed(2))} pts)
                                                     </span>
                                                 ) : hasAns ? (
                                                     <span className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-100 px-3 py-1 rounded-full">

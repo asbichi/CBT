@@ -80,7 +80,7 @@ export const Navigator: React.FC<NavigatorProps> = ({
 
       {/* Panel */}
       <aside
-        className={`fixed lg:relative inset-y-0 right-0 z-40 w-80 bg-slate-50 border-l border-slate-200 flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed lg:relative inset-y-0 right-0 z-40 w-80 lg:w-72 xl:w-80 bg-slate-50 border-l border-slate-200 flex flex-col transition-transform duration-300 ease-in-out ${
           isPanelOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'
         }`}
       >

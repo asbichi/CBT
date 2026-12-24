@@ -62,7 +62,7 @@ export function isJambQuestion(q: {
   const section = (q.section || '').toLowerCase();
   if (
     section.includes('prescribed novel') ||
-    section.includes('life changer') ||
+    section.includes('wounds to wings') ||
     section.includes('lexis & structure') ||
     section.includes('oral english')
   ) {

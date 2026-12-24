@@ -582,7 +582,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
   const [examConfig, setExamConfig] = useState({
     title: "",
     duration: HIDE_JAMB_CONTENT ? 60 : 120,
-    marks: HIDE_JAMB_CONTENT ? 100 : 180,
+    marks: HIDE_JAMB_CONTENT ? 100 : 400,
   });
   const [globalTheme, setGlobalTheme] = useState("red");
   const [isExamFrozen, setIsExamFrozen] = useState(false);
@@ -654,7 +654,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         created_at: new Date().toISOString(),
       });
       showMessage("success", "Exam configuration saved successfully.");
-      setExamConfig({ title: "", duration: 60, marks: 100 });
+      setExamConfig({ title: "", duration: HIDE_JAMB_CONTENT ? 60 : 120, marks: HIDE_JAMB_CONTENT ? 100 : 400 });
     } catch (err: any) {
       showMessage("error", err.message);
     }
@@ -1625,9 +1625,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         `"${cName}"`,
         `"${cExamTitle}"`,
         `"${cSubject}"`,
-        row.score || 0,
-        row.total_points || 0,
-        `${row.percentage || 0}%`,
+        Math.round(row.score || 0),
+        Math.round(row.total_points || (HIDE_JAMB_CONTENT ? 100 : 400)),
+        `${Number(row.percentage || 0).toFixed(1)}%`,
         row.time_spent_seconds || 0,
         row.correct_count || 0,
         row.incorrect_count || 0,
@@ -1700,8 +1700,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
         row.candidate_name || "Unknown",
         row.exam_title || "",
         row.subject || "",
-        `${row.score || 0}/${row.total_points || 0}`,
-        `${row.percentage || 0}%`,
+        `${Math.round(row.score || 0)}/${Math.round(row.total_points || (HIDE_JAMB_CONTENT ? 100 : 400))}`,
+        `${Number(row.percentage || 0).toFixed(1)}%`,
         `${Math.floor((row.time_spent_seconds || 0) / 60)}m ${(row.time_spent_seconds || 0) % 60}s`,
         dateTaken,
       ];
@@ -2988,10 +2988,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout }) => {
                                   {result.candidate_name}
                                 </td>
                                 <td className="py-3 px-4 text-sm font-medium text-slate-800">
-                                  {result.score} / {result.total_points}
+                                  {Math.round(result.score || 0)} / {Math.round(result.total_points || 400)}
                                 </td>
                                 <td className="py-3 px-4 text-sm text-slate-600">
-                                  {result.percentage}%
+                                  {Number(result.percentage || 0).toFixed(1)}%
                                 </td>
                                 <td className="py-3 px-4 text-sm text-right">
                                   <button

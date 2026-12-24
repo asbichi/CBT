@@ -468,8 +468,44 @@ export default function App() {
             localStorage.removeItem(pendingKey);
             localStorage.removeItem(`exam_cache_${cleanRegNo}`);
           } else if (pendingObj?.payload) {
+            const payloadToCommit = { ...pendingObj.payload };
+            if (!HIDE_JAMB_CONTENT && Number(payloadToCommit.total_points) !== 400) {
+              const breakdown = payloadToCommit.mcq_breakdown;
+              let computedRaw400: number | null = null;
+              if (breakdown && typeof breakdown === "object" && questionsSnapshot) {
+                const qSubjectMap = new Map<string, string>();
+                questionsSnapshot.forEach((qd: any) => {
+                  const data = qd.data();
+                  qSubjectMap.set(qd.id, String(data.subject || "General").trim().toLowerCase());
+                });
+                const bySub = new Map<string, { total: number; correct: number }>();
+                for (const [qId, isOk] of Object.entries(breakdown)) {
+                  const subKey = qSubjectMap.get(qId);
+                  if (!subKey) continue;
+                  const entry = bySub.get(subKey) || { total: 0, correct: 0 };
+                  entry.total += 1;
+                  if (isOk === true) entry.correct += 1;
+                  bySub.set(subKey, entry);
+                }
+                if (bySub.size > 0) {
+                  const marksPerSub = 400 / bySub.size;
+                  computedRaw400 = 0;
+                  bySub.forEach((entry) => {
+                    if (entry.total > 0) {
+                      computedRaw400! += (entry.correct / entry.total) * marksPerSub;
+                    }
+                  });
+                }
+              }
+              const oldTotal = Number(payloadToCommit.total_points) || 180;
+              const oldScore = Number(payloadToCommit.score) || 0;
+              const finalRaw400 = computedRaw400 !== null ? computedRaw400 : (oldTotal > 0 ? (oldScore / oldTotal) * 400 : 0);
+              payloadToCommit.score = Math.round(finalRaw400);
+              payloadToCommit.total_points = 400;
+              payloadToCommit.percentage = Number(((finalRaw400 / 400) * 100).toFixed(1));
+            }
             const batch = writeBatch(db);
-            batch.set(doc(db, "exam_results", safeDocId), pendingObj.payload);
+            batch.set(doc(db, "exam_results", safeDocId), payloadToCommit);
             batch.delete(doc(db, "exam_sessions", safeDocId));
             await batch.commit();
             localStorage.removeItem(pendingKey);
@@ -808,22 +844,27 @@ export default function App() {
         }
         setExamDuration(defaultSec);
 
-        if (HIDE_JAMB_CONTENT) {
-          const pointPerQuestion = 100 / resumedQuestions.length;
-          setExamQuestions(
-            resumedQuestions.map((q) => ({
-              ...q,
-              points: pointPerQuestion,
-            })),
-          );
-        } else {
-          setExamQuestions(
-            resumedQuestions.map((q) => ({
-              ...q,
-              points: q.points || 1,
-            })),
-          );
-        }
+        const applyStandardUtmePoints = (qs: Question[]): Question[] => {
+          if (qs.length === 0) return qs;
+          if (HIDE_JAMB_CONTENT) {
+            const pointPerQuestion = 100 / qs.length;
+            return qs.map((q) => ({ ...q, points: pointPerQuestion }));
+          }
+          const bySubject = new Map<string, number>();
+          qs.forEach((q) => {
+            const key = (q.subject || "General").trim().toLowerCase();
+            bySubject.set(key, (bySubject.get(key) || 0) + 1);
+          });
+          const subjectCount = Math.max(1, bySubject.size);
+          const marksPerSubject = 400 / subjectCount;
+          return qs.map((q) => {
+            const key = (q.subject || "General").trim().toLowerCase();
+            const countInSub = bySubject.get(key) || 1;
+            return { ...q, points: marksPerSubject / countInSub };
+          });
+        };
+
+        setExamQuestions(applyStandardUtmePoints(resumedQuestions));
       } else {
         // Stale cache from a previous question bank or config: start fresh
         isResuming = false;
@@ -892,11 +933,21 @@ export default function App() {
           selectedQuestions.push(...mockQuestions.slice(0, 180));
         }
 
-        const pointPerQuestion = 400 / selectedQuestions.length;
-        markedQuestions = selectedQuestions.map((q) => ({
-          ...q,
-          points: pointPerQuestion,
-        }));
+        const bySubject = new Map<string, number>();
+        selectedQuestions.forEach((q) => {
+          const key = (q.subject || "General").trim().toLowerCase();
+          bySubject.set(key, (bySubject.get(key) || 0) + 1);
+        });
+        const subjectCount = Math.max(1, bySubject.size);
+        const marksPerSubject = 400 / subjectCount;
+        markedQuestions = selectedQuestions.map((q) => {
+          const key = (q.subject || "General").trim().toLowerCase();
+          const countInSub = bySubject.get(key) || 1;
+          return {
+            ...q,
+            points: marksPerSubject / countInSub,
+          };
+        });
       }
 
       if (markedQuestions.length === 0) {
@@ -1103,8 +1154,15 @@ export default function App() {
       let unansweredCount = 0;
       const mcqBreakdown: Record<string, boolean> = {};
 
+      const subjectTallies = new Map<string, { total: number; correct: number }>();
+
       examQuestions.forEach((q) => {
         totalPoints += q.points;
+        const subKey = (q.subject || "General").trim().toLowerCase();
+        const tally = subjectTallies.get(subKey) || { total: 0, correct: 0 };
+        tally.total += 1;
+        subjectTallies.set(subKey, tally);
+
         const ans = answers[q.id];
 
         if (!ans || (Array.isArray(ans) && ans.length === 0)) {
@@ -1134,6 +1192,7 @@ export default function App() {
 
         if (isCorrect) {
           score += q.points;
+          tally.correct += 1;
           correctCount++;
         } else {
           incorrectCount++;
@@ -1141,13 +1200,35 @@ export default function App() {
         mcqBreakdown[q.id] = isCorrect;
       });
 
-      const safeTotalPoints = totalPoints > 0 ? totalPoints : 100;
+      let targetTotal: number;
+      let rawFinalScore: number;
+      let percentage: number;
+
+      if (HIDE_JAMB_CONTENT) {
+        targetTotal = totalPoints > 0 ? totalPoints : 100;
+        rawFinalScore = score;
+        percentage = (score / targetTotal) * 100;
+      } else {
+        // Standard JAMB UTME marking: 400 marks total divided equally across subjects (100 marks per subject for 4 subjects)
+        targetTotal = 400;
+        const subjectCount = Math.max(1, subjectTallies.size);
+        const marksPerSubject = 400 / subjectCount;
+        rawFinalScore = 0;
+        subjectTallies.forEach((tally) => {
+          if (tally.total > 0) {
+            rawFinalScore += (tally.correct / tally.total) * marksPerSubject;
+          }
+        });
+        percentage = (rawFinalScore / 400) * 100;
+      }
+
+      const scaledScore = Math.round(rawFinalScore);
       const timeSpent = Math.max(0, examDuration - secondsRemaining);
 
       const examResult: CandidateResult = {
-        score,
-        totalPoints: safeTotalPoints,
-        percentage: (score / safeTotalPoints) * 100,
+        score: scaledScore,
+        totalPoints: Math.round(targetTotal),
+        percentage: Number(percentage.toFixed(1)),
         timeSpent,
         correctCount,
         incorrectCount,
@@ -1452,7 +1533,7 @@ export default function App() {
 
       <div className="flex flex-1 overflow-hidden relative">
         {/* Main Question Area */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col items-center justify-start">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 xl:p-8 flex flex-col items-center justify-start">
           <div className={`w-full ${/\b(math|maths|mathematics|further math|numerical|arithmetic|quantitative)\b/i.test(currentQuestion.subject || currentSubject || '') ? 'max-w-7xl' : 'max-w-4xl'} mb-6 transition-all duration-200`}>
             <div className="flex justify-between items-end mb-2">
               <span className="text-sm font-semibold text-slate-600 uppercase tracking-wider">
