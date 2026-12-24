@@ -13,6 +13,7 @@ export interface Question {
   section?: string; // e.g., 'Wounds to Wings (Prescribed Novel)', 'Lexis & Structure', 'Oral English'
   topic?: string;
   difficulty?: string;
+  explanation?: string;
 }
 
 export type CandidateAnswers = Record<string, string | string[]>;

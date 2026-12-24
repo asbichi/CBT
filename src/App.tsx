@@ -29,6 +29,7 @@ import {
   isRecruitmentQuestion,
   isRecruitmentSubject,
 } from "./lib/jambArchive";
+import { registerTextExplanations } from "./lib/questionExplanations";
 import {
   AnswerStatus,
   CandidateResult,
@@ -565,6 +566,7 @@ export default function App() {
           section: d.section || undefined,
           topic: d.topic || undefined,
           difficulty: d.difficulty || "Beginner",
+          explanation: d.explanation || undefined,
         };
 
         const includeQuestion = HIDE_JAMB_CONTENT
@@ -579,6 +581,8 @@ export default function App() {
           }
         }
       });
+      registerTextExplanations(mockQuestions);
+      registerTextExplanations(allQuestions);
 
       if (HIDE_JAMB_CONTENT) {
         recruitmentQuestions.forEach((rq) => {

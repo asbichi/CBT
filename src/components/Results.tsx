@@ -11,8 +11,12 @@ import {
   BookOpen, 
   ChevronRight,
   TrendingUp,
-  FileText
+  FileText,
+  Lightbulb,
+  Calculator
 } from 'lucide-react';
+import { getQuestionExplanation, registerTextExplanations } from '../lib/questionExplanations';
+import { mockQuestions } from '../data';
 import { motion } from 'motion/react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -25,7 +29,15 @@ interface ResultsProps {
 }
 
 export const Results: React.FC<ResultsProps> = ({ result, candidate, questions = [], answers = {} }) => {
-  const [filterReview, setFilterReview] = React.useState<'all' | 'correct' | 'incorrect' | 'unanswered'>('all');
+  const missedCount = result.incorrectCount + result.unansweredCount;
+  const [filterReview, setFilterReview] = React.useState<'missed' | 'all' | 'correct' | 'incorrect' | 'unanswered'>(
+    missedCount > 0 ? 'missed' : 'all'
+  );
+
+  React.useEffect(() => {
+    registerTextExplanations(mockQuestions);
+    if (questions.length > 0) registerTextExplanations(questions);
+  }, [questions]);
   
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -325,6 +337,62 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
       });
     }
 
+    // 5b. Missed Questions & Worked Solutions Appendix
+    const missedQuestions = questions.filter((q) => result.mcqBreakdown[q.id] !== true);
+    if (missedQuestions.length > 0) {
+      doc.addPage();
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.text(`MISSED QUESTIONS & WORKED SOLUTIONS (${missedQuestions.length})`, 15, 18);
+      doc.setDrawColor(226, 232, 240);
+      doc.line(15, 20, 195, 20);
+
+      const missedRows = missedQuestions.map((q) => {
+        const qNum = questions.indexOf(q) + 1;
+        const studentAns = answers[q.id];
+        const chosenText = Array.isArray(studentAns)
+          ? studentAns.join(', ')
+          : (studentAns ? String(studentAns) : 'Skipped');
+        const correctText = Array.isArray(q.correctAnswer)
+          ? q.correctAnswer.join(', ')
+          : String(q.correctAnswer || 'N/A');
+        const explanation = getQuestionExplanation(q, mockQuestions) || '';
+        const solutionCell = explanation ? `${correctText}\nSolution: ${explanation}` : correctText;
+        return [
+          `Q${qNum}\n(${q.subject || 'General'})`,
+          q.text,
+          chosenText,
+          solutionCell,
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 24,
+        margin: { left: 15, right: 15, bottom: 22 },
+        head: [['# / Subject', 'Question', 'Your Answer', 'Right Answer & Solution']],
+        body: missedRows,
+        theme: 'striped',
+        headStyles: {
+          fillColor: failColor,
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8,
+        },
+        columnStyles: {
+          0: { cellWidth: 24, fontStyle: 'bold', fontSize: 7.5 },
+          1: { cellWidth: 62, fontSize: 7.5 },
+          2: { cellWidth: 32, fontSize: 7.5 },
+          3: { cellWidth: 62, fontSize: 7.5 },
+        },
+        styles: {
+          fontSize: 7.5,
+          cellPadding: 2.2,
+          overflow: 'linebreak',
+        },
+      });
+    }
+
     // 6. Security & Audit Footer on all pages
     const pageCount = (doc as any).internal.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
@@ -505,52 +573,76 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                 </div>
             )}
 
-            {/* Question & Answer Review Preview */}
+            {/* Question & Answer Review Preview with Worked Solutions */}
             {questions.length > 0 && (
-                <div className="space-y-6 pt-6 border-t border-slate-200">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div className="flex items-center gap-2">
-                            <BookOpen className="w-5 h-5 text-blue-600" />
-                            <h3 className="text-lg font-bold text-slate-800">Question &amp; Answer Review Preview</h3>
+                <div className="space-y-5 pt-6 border-t border-slate-200">
+                    <div className="flex flex-col gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <BookOpen className="w-5 h-5 text-blue-600" />
+                                <h3 className="text-lg font-bold text-slate-800">Solutions &amp; Missed Questions Review</h3>
+                            </div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterReview('missed')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${filterReview === 'missed' ? 'bg-rose-600 text-white shadow-sm' : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'}`}
+                                >
+                                    Missed ({missedCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterReview('incorrect')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'incorrect' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                >
+                                    Incorrect ({result.incorrectCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterReview('unanswered')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                >
+                                    Skipped ({result.unansweredCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterReview('correct')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'correct' ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                >
+                                    Correct ({result.correctCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFilterReview('all')}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                >
+                                    All ({questions.length})
+                                </button>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <button
-                                type="button"
-                                onClick={() => setFilterReview('all')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                            >
-                                All ({questions.length})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setFilterReview('correct')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'correct' ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                            >
-                                Correct ({result.correctCount})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setFilterReview('incorrect')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'incorrect' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                            >
-                                Incorrect ({result.incorrectCount})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setFilterReview('unanswered')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${filterReview === 'unanswered' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
-                            >
-                                Skipped ({result.unansweredCount})
-                            </button>
-                        </div>
+
+                        {missedCount > 0 ? (
+                            <div className="bg-rose-50/80 border border-rose-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-rose-900 flex items-start gap-2.5">
+                                <Lightbulb className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                                <span>
+                                    You missed <strong>{missedCount}</strong> question{missedCount === 1 ? '' : 's'} ({result.incorrectCount} incorrect, {result.unansweredCount} skipped). Each card below shows your answer, the <strong>right answer</strong>, and a <strong>step-by-step worked solution</strong> for calculation questions.
+                                </span>
+                            </div>
+                        ) : (
+                            <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-xs sm:text-sm text-green-900 flex items-center gap-2.5">
+                                <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0" />
+                                <span>Perfect score! You did not miss any questions. Review all answers and worked solutions below.</span>
+                            </div>
+                        )}
                     </div>
 
-                    <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2">
+                    <div className="space-y-4 max-h-[700px] overflow-y-auto pr-2">
                         {questions
                             .filter((q) => {
                                 const isCorrect = result.mcqBreakdown[q.id] === true;
                                 const studentAns = answers ? answers[q.id] : undefined;
                                 const hasAns = Array.isArray(studentAns) ? studentAns.length > 0 : Boolean(studentAns && String(studentAns).trim());
+                                if (filterReview === 'missed') return !isCorrect;
                                 if (filterReview === 'correct') return isCorrect;
                                 if (filterReview === 'incorrect') return hasAns && !isCorrect;
                                 if (filterReview === 'unanswered') return !hasAns;
@@ -560,11 +652,19 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                 const isCorrect = result.mcqBreakdown[q.id] === true;
                                 const studentAns = answers ? answers[q.id] : undefined;
                                 const hasAns = Array.isArray(studentAns) ? studentAns.length > 0 : Boolean(studentAns && String(studentAns).trim());
+                                const explanation = getQuestionExplanation(q, mockQuestions);
+                                const isCalcSubject = /math|phys|chem|account|econ/i.test(q.subject || '');
+                                const correctAnswerStr = Array.isArray(q.correctAnswer)
+                                    ? q.correctAnswer.join(', ')
+                                    : String(q.correctAnswer || 'N/A');
+                                const studentAnswerStr = hasAns
+                                    ? (Array.isArray(studentAns) ? studentAns.join(', ') : String(studentAns))
+                                    : 'No answer provided (Skipped)';
 
                                 return (
                                     <div key={q.id || idx} className={`p-5 rounded-2xl border transition-all ${isCorrect ? 'border-green-200 bg-green-50/20' : hasAns ? 'border-red-200 bg-red-50/20' : 'border-amber-200 bg-amber-50/20'}`}>
-                                        <div className="flex items-start justify-between gap-4 mb-3">
-                                            <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">
                                                     Q{questions.indexOf(q) + 1}
                                                 </span>
@@ -592,7 +692,7 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                             </div>
                                         </div>
 
-                                        <p className="text-slate-900 font-medium text-sm leading-relaxed mb-4">
+                                        <p className="text-slate-900 font-medium text-sm leading-relaxed mb-4 whitespace-pre-line">
                                             {q.text}
                                         </p>
 
@@ -630,7 +730,7 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                                                 )}
                                                                 {isOptCorrect && (
                                                                     <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-green-600 text-white">
-                                                                        Correct
+                                                                        Right Answer
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -642,14 +742,41 @@ export const Results: React.FC<ResultsProps> = ({ result, candidate, questions =
                                             <div className="space-y-2 text-xs mb-3">
                                                 <div className="p-3 bg-white rounded-xl border border-slate-200">
                                                     <span className="font-semibold text-slate-500 block mb-1">Your Answer:</span>
-                                                    <span className="font-mono text-slate-800">{hasAns ? String(studentAns) : <span className="text-slate-400 italic">No answer provided</span>}</span>
+                                                    <span className="font-mono text-slate-800">{hasAns ? studentAnswerStr : <span className="text-slate-400 italic">No answer provided</span>}</span>
                                                 </div>
                                                 <div className="p-3 bg-green-50 rounded-xl border border-green-200">
-                                                    <span className="font-semibold text-green-700 block mb-1">Correct Answer:</span>
-                                                    <span className="font-mono text-green-900 font-semibold">{String(q.correctAnswer || "N/A")}</span>
+                                                    <span className="font-semibold text-green-700 block mb-1">Right Answer:</span>
+                                                    <span className="font-mono text-green-900 font-semibold">{correctAnswerStr}</span>
                                                 </div>
                                             </div>
                                         )}
+
+                                        {/* Worked Solution & Right Answer Callout */}
+                                        <div className="mt-3 p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-xs space-y-1.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <span className="font-bold text-blue-900 inline-flex items-center gap-1.5">
+                                                    {isCalcSubject && explanation ? (
+                                                        <Calculator className="w-3.5 h-3.5 text-blue-600" />
+                                                    ) : (
+                                                        <Lightbulb className="w-3.5 h-3.5 text-blue-600" />
+                                                    )}
+                                                    {explanation ? 'Solution & Explanation' : 'Correct Answer'}
+                                                </span>
+                                                {!isCorrect && (
+                                                    <span className="text-[11px] font-semibold text-slate-600">
+                                                        You chose: <span className={hasAns ? 'text-red-700' : 'text-amber-700'}>{studentAnswerStr}</span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-emerald-800 font-semibold">
+                                                Right Answer: {correctAnswerStr}
+                                            </p>
+                                            {explanation && (
+                                                <p className="text-slate-700 leading-relaxed pt-1 border-t border-blue-200/70">
+                                                    {explanation}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 );
                             })}

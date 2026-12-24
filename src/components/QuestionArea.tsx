@@ -29,6 +29,24 @@ export const isMathsSubject = (subject?: string, questionId?: string): boolean =
   );
 };
 
+export const isCalculatorSubject = (subject?: string, questionId?: string): boolean => {
+  const s = (subject || '').trim();
+  const id = (questionId || '').trim();
+  return (
+    isMathsSubject(s, id) ||
+    /\b(physics|physic|phys|chemistry|chem)\b/i.test(s) ||
+    /jamb_phy|jamb_chem/i.test(id)
+  );
+};
+
+const getShortSubjectLabel = (subject?: string): string => {
+  const s = (subject || '').toLowerCase();
+  if (s.includes('math')) return 'Maths';
+  if (s.includes('phys')) return 'Physics';
+  if (s.includes('chem')) return 'Chemistry';
+  return subject || 'Calc';
+};
+
 export const QuestionArea: React.FC<QuestionAreaProps> = ({
   question,
   currentIndex,
@@ -42,16 +60,17 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
   subjectTotal,
   subjectStats,
 }) => {
-  const [showInlineMathsCalc, setShowInlineMathsCalc] = useState(true);
-  const isMaths = isMathsSubject(question.subject, question.id);
-  const showInlineCalculator = isMaths && showInlineMathsCalc;
+  const [showInlineCalc, setShowInlineCalc] = useState(true);
+  const needsCalc = isCalculatorSubject(question.subject, question.id);
+  const calcLabel = getShortSubjectLabel(question.subject);
+  const showInlineCalculator = needsCalc && showInlineCalc;
 
-  // Ensure the inline scientific calculator is automatically shown on every Mathematics question
+  // Automatically show the inline scientific calculator on every Maths, Physics, and Chemistry question
   useEffect(() => {
-    if (isMaths) {
-      setShowInlineMathsCalc(true);
+    if (needsCalc) {
+      setShowInlineCalc(true);
     }
-  }, [question.id, isMaths]);
+  }, [question.id, needsCalc]);
 
   const getSectionColor = (section?: string) => {
     if (!section) return null;
@@ -95,7 +114,7 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
             const isActive = sub.toLowerCase() === (activeSubject || question.subject || '').toLowerCase();
             const stats = subjectStats[sub] || { answered: 0, total: 50 };
             const isFullyAnswered = stats.answered >= stats.total && stats.total > 0;
-            const subIsMaths = isMathsSubject(sub);
+            const subHasCalc = isCalculatorSubject(sub);
 
             return (
               <button
@@ -109,7 +128,7 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-1.5 truncate">
-                  {subIsMaths ? (
+                  {subHasCalc ? (
                     <Calculator className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-100' : 'text-emerald-600'}`} />
                   ) : (
                     <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-blue-100' : 'text-slate-400'}`} />
@@ -170,7 +189,7 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               {/* Current Subject Badge */}
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs md:text-sm font-bold border border-blue-200">
-                {isMaths ? (
+                {needsCalc ? (
                   <Calculator className="w-3.5 h-3.5 text-blue-600" />
                 ) : (
                   <BookOpen className="w-3.5 h-3.5 text-blue-600" />
@@ -224,18 +243,18 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
           {/* Calculator Access Bar */}
           <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
             <span className="text-xs text-slate-500 font-medium">
-              {isMaths
-                ? `Calculator attached for Maths Q${subjectQuestionIndex + 1}`
+              {needsCalc
+                ? `Scientific calculator attached for ${calcLabel} Q${subjectQuestionIndex + 1}`
                 : 'Need to compute values or check calculations?'}
             </span>
-            {isMaths ? (
+            {needsCalc ? (
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowInlineMathsCalc((v) => !v)}
+                  onClick={() => setShowInlineCalc((v) => !v)}
                   className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
-                  {showInlineMathsCalc ? (
+                  {showInlineCalc ? (
                     <>
                       <EyeOff className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Hide</span>
@@ -270,14 +289,14 @@ export const QuestionArea: React.FC<QuestionAreaProps> = ({
           </div>
         </div>
 
-        {/* Inline Scientific Calculator (attached to every Mathematics question) */}
+        {/* Inline Scientific Calculator (attached to every Mathematics, Physics, and Chemistry question) */}
         {showInlineCalculator && (
           <aside className="order-2 md:col-start-2 md:row-start-1 md:row-span-2 md:sticky md:top-0 w-full max-w-sm mx-auto md:max-w-none">
             <ScientificCalculator
-              title={`Maths Q${subjectQuestionIndex + 1} Calculator`}
+              title={`${calcLabel} Q${subjectQuestionIndex + 1} Calculator`}
               compact
               enableKeyboard
-              onClose={() => setShowInlineMathsCalc(false)}
+              onClose={() => setShowInlineCalc(false)}
             />
           </aside>
         )}
